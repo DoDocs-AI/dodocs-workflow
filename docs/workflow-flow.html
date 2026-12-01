@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scrum-team flow map</title>
+<style>
+:root{
+  --bg:#fbfaf7; --surface:#ffffff; --ink:#1d1f23; --muted:#5b616b; --line:#d9d6cf;
+  --accent:#2f5fd0; --accent-soft:#e7eefc;
+  --ok:#1f7a4a; --ok-soft:#e3f3ea;
+  --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --stop:#b3261e; --stop-soft:#fbe5e3;
+  --violet:#6b3fb3; --violet-soft:#efe8fa;
+  --code-bg:#f1efe9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171b; --surface:#1d2026; --ink:#e9e7e2; --muted:#a3a8b1; --line:#353a43;
+    --accent:#8fb0ff; --accent-soft:#1f2b45;
+    --ok:#6fd39c; --ok-soft:#173326;
+    --warn:#f1b45a; --warn-soft:#3a2c14;
+    --stop:#ff8a80; --stop-soft:#3d1d1b;
+    --violet:#c4a6ff; --violet-soft:#2c2342;
+    --code-bg:#262a31;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171b; --surface:#1d2026; --ink:#e9e7e2; --muted:#a3a8b1; --line:#353a43;
+  --accent:#8fb0ff; --accent-soft:#1f2b45;
+  --ok:#6fd39c; --ok-soft:#173326;
+  --warn:#f1b45a; --warn-soft:#3a2c14;
+  --stop:#ff8a80; --stop-soft:#3d1d1b;
+  --violet:#c4a6ff; --violet-soft:#2c2342;
+  --code-bg:#262a31;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
+h2{font-size:1.45rem;margin:56px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:28px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--accent)}
+code{font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.lead{font-size:1.1rem;color:var(--muted);margin-top:0}
+nav.toc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:24px 0}
+nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+nav.toc li{break-inside:avoid}
+@media (max-width:600px){nav.toc ol{columns:1}}
+figure{margin:20px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+figure .scroll{overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;min-width:600px}
+figcaption{color:var(--muted);font-size:.92rem;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+.tablewrap{overflow-x:auto;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg)}
+.note{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:16px 0}
+.note.stop{border-color:var(--stop);background:var(--stop-soft)}
+.note.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tag{display:inline-block;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.t-ok{color:var(--ok)} .t-warn{color:var(--warn)} .t-stop{color:var(--stop)} .t-acc{color:var(--accent)} .t-vio{color:var(--violet)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.card h3{margin-top:4px}
+/* SVG palette */
+svg text{fill:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+svg .small{font-size:12px;fill:var(--muted)}
+svg .bold{font-weight:600}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .b-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .b-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+svg .b-warn{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .b-stop{fill:var(--stop-soft);stroke:var(--stop);stroke-width:1.5}
+svg .b-vio{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5}
+svg .gate{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .arrow{stroke:var(--muted);stroke-width:1.6;fill:none}
+svg .arrow-acc{stroke:var(--accent);stroke-width:1.8;fill:none}
+svg .arrow-stop{stroke:var(--stop);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .arrow-ok{stroke:var(--ok);stroke-width:1.6;fill:none}
+svg .lane{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+svg .head{fill:var(--muted)}
+svg .head-acc{fill:var(--accent)}
+svg .head-stop{fill:var(--stop)}
+svg .head-ok{fill:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.lg-acc::before{background:var(--accent-soft);border-color:var(--accent)!important}
+.lg-ok::before{background:var(--ok-soft);border-color:var(--ok)!important}
+.lg-warn::before{background:var(--warn-soft);border-color:var(--warn)!important}
+.lg-stop::before{background:var(--stop-soft);border-color:var(--stop)!important}
+.lg-vio::before{background:var(--violet-soft);border-color:var(--violet)!important}
+footer{color:var(--muted);font-size:.88rem;margin-top:60px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<style>
+svg .b-dev{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5;stroke-dasharray:6 4}
+svg .b-idea{fill:var(--surface);stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 4}
+.levelhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.levelhead .tag{font-size:.85rem}
+.status td:first-child{white-space:nowrap}
+.you{background:var(--violet-soft);border:1px solid var(--violet);border-radius:10px;padding:10px 16px;margin:16px 0}
+.you b{color:var(--violet)}
+h4{font-size:1.02rem;margin:30px 0 4px}
+h4 + p{margin-top:4px}
+</style>
+
+<style>
+figure.big svg{min-width:760px}
+svg .parline{stroke:var(--accent);stroke-width:2}
+svg .lbadge{font-size:10.5px;fill:var(--stop)}
+svg .shadow{fill:var(--surface);stroke:var(--line);stroke-width:1.2}
+.legend .lg-loop::before{border:none;border-top:2px dashed var(--stop);border-radius:0;height:0;width:22px;vertical-align:4px}
+.legend .lg-par::before{content:"∥";border:none;width:auto;height:auto;color:var(--accent);font-weight:700;margin-right:6px}
+.legend .lg-dash::before{background:var(--surface);border-style:dashed!important;border-color:var(--muted)!important}
+td.n{white-space:nowrap;font-weight:600;color:var(--stop)}
+</style>
+</head>
+<body>
+<main>
+<h1>scrum-team flow: phases, parallel work and loops</h1>
+<p class="lead">One picture of a feature going through <code>/scrum-team</code>: every phase, which agents work at the same time, and every loop that sends work back.</p>
+
+<figure class="big">
+<div class="scroll"><svg viewBox="0 0 1000 1612" role="img" aria-labelledby="flow-t flow-d" xmlns="http://www.w3.org/2000/svg"><title id="flow-t">scrum-team flow: phases, parallel agents and loops</title><desc id="flow-d">Optional daytime prep, boot, six phases and the post-merge archive. Agents side by side work in parallel. Red dashed arrows numbered L1 to L11 are the loops.</desc><defs><marker id="fh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head"/></marker><marker id="fs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head-stop"/></marker><marker id="fo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head-ok"/></marker><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="head-acc"/></marker></defs><rect x="190" y="20" width="610" height="250" rx="10" class="b-idea"/><text x="16" y="42" class="bold">Prep (optional)</text><text x="16" y="60" class="small">/prepare-feature,</text><text x="16" y="76" class="small">daytime, interactive</text><text x="16" y="92" class="small">→ STATUS=approved</text><rect x="200" y="68" width="120" height="50" rx="8" class="b-acc"/><text x="260.0" y="90.0" class="bold" text-anchor="middle">product-owner</text><text x="260.0" y="106.0" class="small" text-anchor="middle">OpenSpec change</text><rect x="352" y="64" width="150" height="26" rx="8" class="b-acc"/><text x="427.0" y="82.0" class="small" text-anchor="middle">ux-req-critic</text><rect x="352" y="96" width="150" height="26" rx="8" class="b-acc"/><text x="427.0" y="114.0" class="small" text-anchor="middle">business-req-critic</text><line x1="507.5" y1="83" x2="507.5" y2="101" class="parline"/><line x1="512.5" y1="83" x2="512.5" y2="101" class="parline"/><rect x="528" y="68" width="110" height="50" rx="8" class="b-acc"/><text x="583.0" y="90.0" class="bold" text-anchor="middle">enricher</text><text x="583.0" y="106.0" class="small" text-anchor="middle">fixes Crit/High</text><rect x="670" y="68" width="120" height="50" rx="8" class="b-vio"/><text x="730.0" y="90.0" class="bold" text-anchor="middle">you</text><text x="730.0" y="106.0" class="small" text-anchor="middle">approve / edit</text><path d="M 320 93 H 350" class="arrow" marker-end="url(#fh)"/><path d="M 502 93 H 526" class="arrow" marker-end="url(#fh)"/><path d="M 638 93 H 668" class="arrow" marker-end="url(#fh)"/><path d="M 583 68 C 583 38, 430 34, 430 62" class="arrow-stop" marker-end="url(#fs)"/><circle cx="506" cy="43" r="11" class="b-stop"/><text x="506" y="47.5" class="bold lbadge" text-anchor="middle">L1</text><text x="525" y="47" class="small">score again, ≤3 rounds</text><path d="M 730 118 V 142 H 260 V 164" class="arrow" marker-end="url(#fh)"/><rect x="196" y="166" width="132" height="50" rx="8" class="b-acc"/><text x="262.0" y="188.0" class="bold" text-anchor="middle">mockup-designer</text><text x="262.0" y="204.0" class="small" text-anchor="middle">screens</text><rect x="380" y="166" width="130" height="50" rx="8" class="b-acc"/><text x="445.0" y="188.0" class="bold" text-anchor="middle">mockup-validator</text><text x="445.0" y="204.0" class="small" text-anchor="middle">PASS / FAIL</text><rect x="670" y="166" width="120" height="50" rx="8" class="b-vio"/><text x="730.0" y="188.0" class="bold" text-anchor="middle">you</text><text x="730.0" y="204.0" class="small" text-anchor="middle">approve mockups</text><path d="M 328 191 H 378" class="arrow" marker-end="url(#fh)"/><path d="M 510 191 H 668" class="arrow-ok" marker-end="url(#fo)"/><text x="530" y="185" class="small">PASS</text><path d="M 445 216 C 445 242, 260 242, 260 218" class="arrow-stop" marker-end="url(#fs)"/><circle cx="352" cy="236" r="11" class="b-stop"/><text x="352" y="240.5" class="bold lbadge" text-anchor="middle">L2</text><text x="352" y="264" class="small" text-anchor="middle">FAIL → fix, ≤3 times</text><path d="M 495.0 270 V 302" class="arrow" marker-end="url(#fh)"/><text x="503.0" y="291.0" class="small">approved prep: Phase 1 requirements + Phase 2 mockups are skipped</text><text x="16" y="322" class="bold">Boot</text><text x="16" y="340" class="small">lead (coordinates,</text><text x="16" y="356" class="small">never codes)</text><rect x="200" y="304" width="170" height="50" rx="8" class="box"/><text x="285.0" y="326.0" class="bold" text-anchor="middle">read config</text><text x="285.0" y="342.0" class="small" text-anchor="middle">no config/openspec → stop</text><rect x="400" y="304" width="180" height="50" rx="8" class="box"/><text x="490.0" y="326.0" class="bold" text-anchor="middle">regression baseline</text><text x="490.0" y="342.0" class="small" text-anchor="middle">E2E suite on main</text><rect x="610" y="304" width="180" height="50" rx="8" class="box"/><text x="700.0" y="326.0" class="bold" text-anchor="middle">feature branch</text><text x="700.0" y="342.0" class="small" text-anchor="middle">feature/&lt;slug&gt;</text><path d="M 370 329 H 398" class="arrow" marker-end="url(#fh)"/><path d="M 580 329 H 608" class="arrow" marker-end="url(#fh)"/><path d="M 495.0 354 V 382" class="arrow" marker-end="url(#fh)"/><text x="16" y="402" class="bold">1 · Requirements</text><text x="16" y="420" class="small">≤15 min</text><rect x="200" y="384" width="285" height="56" rx="8" class="b-acc"/><text x="342.5" y="409.0" class="bold" text-anchor="middle">ux-designer</text><text x="342.5" y="425.0" class="small" text-anchor="middle">studies existing UI (research only)</text><line x1="492.5" y1="402" x2="492.5" y2="420" class="parline"/><line x1="497.5" y1="402" x2="497.5" y2="420" class="parline"/><rect x="505" y="384" width="285" height="56" rx="8" class="b-acc"/><text x="647.5" y="409.0" class="bold" text-anchor="middle">product-owner</text><text x="647.5" y="425.0" class="small" text-anchor="middle">OpenSpec change: proposal + delta specs</text><path d="M 495.0 440 V 462" class="arrow" marker-end="url(#fh)"/><rect x="280.0" y="464" width="430" height="30" rx="15" class="gate"/><text x="495.0" y="484" text-anchor="middle">gate: openspec validate --strict</text><path d="M 710.0 479 H 830 V 412 H 792" class="arrow-stop" marker-end="url(#fs)"/><circle cx="830" cy="445.5" r="11" class="b-stop"/><text x="830" y="450.0" class="bold lbadge" text-anchor="middle">L3</text><text x="846" y="441.5" class="small">fail → re-spawn</text><text x="846" y="456.5" class="small">product-owner</text><path d="M 495.0 494 V 522" class="arrow" marker-end="url(#fh)"/><text x="16" y="542" class="bold">2 · Design</text><text x="16" y="560" class="small">≤20 min</text><text x="16" y="576" class="small">small: skipped</text><rect x="200" y="524" width="285" height="56" rx="8" class="b-acc"/><text x="342.5" y="549.0" class="bold" text-anchor="middle">ux-designer</text><text x="342.5" y="565.0" class="small" text-anchor="middle">UX-DESIGN.md</text><line x1="492.5" y1="542" x2="492.5" y2="560" class="parline"/><line x1="497.5" y1="542" x2="497.5" y2="560" class="parline"/><rect x="505" y="524" width="285" height="56" rx="8" class="b-acc"/><text x="647.5" y="549.0" class="bold" text-anchor="middle">architect</text><text x="647.5" y="565.0" class="small" text-anchor="middle">design.md (endpoints, entities, files)</text><path d="M 342 580 V 594 H 647 V 580" class="arrow"/><path d="M 315 594 V 608" class="arrow" marker-end="url(#fh)"/><rect x="200" y="610" width="230" height="50" rx="8" class="b-acc"/><text x="315.0" y="632.0" class="bold" text-anchor="middle">mockup-designer</text><text x="315.0" y="648.0" class="small" text-anchor="middle">skipped if mockups came from prep</text><rect x="560" y="610" width="230" height="50" rx="8" class="b-acc"/><text x="675.0" y="632.0" class="bold" text-anchor="middle">mockup-validator</text><text x="675.0" y="648.0" class="small" text-anchor="middle">MOCKUP-VALIDATION.md</text><path d="M 430 635 H 558" class="arrow" marker-end="url(#fh)"/><path d="M 675 660 C 675 688, 315 688, 315 662" class="arrow-stop" marker-end="url(#fs)"/><circle cx="495" cy="681" r="11" class="b-stop"/><text x="495" y="685.5" class="bold lbadge" text-anchor="middle">L4</text><text x="686" y="676" class="small">FAIL → redo once,</text><text x="686" y="690" class="small">then go on</text><path d="M 675 660 V 674" class="arrow" marker-end="url(#fh)"/><rect x="280.0" y="694" width="430" height="30" rx="15" class="gate"/><text x="495.0" y="714" text-anchor="middle">gate: design.md and UX-DESIGN.md complete</text><path d="M 710.0 709 H 830 V 564 H 792" class="arrow-stop" marker-end="url(#fs)"/><circle cx="830" cy="636.5" r="11" class="b-stop"/><text x="830" y="641.0" class="bold lbadge" text-anchor="middle">L5</text><text x="846" y="632.5" class="small">missing → re-spawn</text><text x="846" y="647.5" class="small">architect / ux</text><path d="M 495.0 724 V 748" class="arrow" marker-end="url(#fh)"/><text x="16" y="768" class="bold">Checkpoint</text><text x="16" y="786" class="small">--auto: skipped</text><rect x="200" y="750" width="590" height="50" rx="8" class="b-vio"/><text x="495.0" y="772.0" class="bold" text-anchor="middle">you review UX flows, design.md and mockups</text><text x="495.0" y="788.0" class="small" text-anchor="middle">mockup preview on :3100 · approve to start building</text><path d="M 790 775 H 900 V 540 H 792" class="arrow-stop" marker-end="url(#fs)"/><circle cx="900" cy="697.5" r="11" class="b-stop"/><text x="900" y="702.0" class="bold lbadge" text-anchor="middle">L6</text><text x="916" y="693.5" class="small">changes</text><text x="916" y="708.5" class="small">→ redesign</text><path d="M 495.0 800 V 824" class="arrow" marker-end="url(#fh)"/><text x="16" y="844" class="bold">3 · Plan</text><text x="16" y="862" class="small">≤10 min</text><rect x="200" y="826" width="590" height="50" rx="8" class="b-acc"/><text x="495.0" y="848.0" class="bold" text-anchor="middle">scrum-master</text><text x="495.0" y="864.0" class="small" text-anchor="middle">tasks.md + team tasks · [USnn] prefix · no shared files · migrations → backend-dev-1</text><path d="M 495.0 876 V 898" class="arrow" marker-end="url(#fh)"/><rect x="280.0" y="900" width="430" height="30" rx="15" class="gate"/><text x="495.0" y="920" text-anchor="middle">gate: ≥2 dev tasks, every one prefixed [USnn]</text><path d="M 710.0 915 H 830 V 851 H 792" class="arrow-stop" marker-end="url(#fs)"/><circle cx="830" cy="883.0" r="11" class="b-stop"/><text x="830" y="887.5" class="bold lbadge" text-anchor="middle">L7</text><text x="846" y="879.0" class="small">fail → re-spawn</text><text x="846" y="894.0" class="small">scrum-master</text><path d="M 495.0 930 V 958" class="arrow" marker-end="url(#fh)"/><rect x="190" y="950" width="610" height="300" rx="10" class="lane"/><text x="16" y="978" class="bold">4 · Build + test</text><text x="16" y="996" class="small">≤120 min</text><text x="16" y="1012" class="small">everyone at once,</text><text x="16" y="1028" class="small">story by story</text><rect x="200" y="960" width="590" height="34" rx="6" class="b-warn"/><text x="495.0" y="982.0" text-anchor="middle">tech-lead: compile gate (backend + frontend + lint + app starts) → “app ready”</text><rect x="212" y="1038" width="590" height="62" rx="8" class="shadow"/><rect x="206" y="1044" width="590" height="62" rx="8" class="shadow"/><rect x="200" y="1050" width="110" height="62" rx="8" class="b-acc"/><text x="255.0" y="1070.0" class="bold" text-anchor="middle">developers</text><text x="255.0" y="1086.0" class="small" text-anchor="middle">fe-1 fe-2</text><text x="255.0" y="1102.0" class="small" text-anchor="middle">be-1 be-2</text><rect x="330" y="1050" width="110" height="62" rx="8" class="b-acc"/><text x="385.0" y="1078.0" class="bold" text-anchor="middle">code-reviewer</text><text x="385.0" y="1094.0" class="small" text-anchor="middle">each task</text><rect x="480" y="1050" width="130" height="62" rx="8" class="b-acc"/><text x="545.0" y="1078.0" class="bold" text-anchor="middle">manual-tester</text><text x="545.0" y="1094.0" class="small" text-anchor="middle">tests the story</text><rect x="680" y="1050" width="110" height="62" rx="8" class="b-ok"/><text x="735.0" y="1078.0" class="bold" text-anchor="middle">qa-automation</text><text x="735.0" y="1094.0" class="small" text-anchor="middle">E2E for story</text><path d="M 310 1081 H 328" class="arrow" marker-end="url(#fh)"/><text x="312" y="1075" class="small"></text><path d="M 440 1081 H 478" class="arrow" marker-end="url(#fh)"/><text x="444" y="1075" class="small">OK</text><path d="M 610 1081 H 678" class="arrow-ok" marker-end="url(#fo)"/><text x="626" y="1075" class="small">pass</text><path d="M 575 994 V 1048" class="arrow" marker-end="url(#fh)"/><path d="M 230 994 V 1048" class="arrow-stop" marker-end="url(#fs)"/><circle cx="230" cy="1022.0" r="11" class="b-stop"/><text x="230" y="1026.5" class="bold lbadge" text-anchor="middle">L10</text><text x="246" y="1026.0" class="small">build bug</text><path d="M 520 1050 C 520 1010, 280 1010, 280 1048" class="arrow-stop" marker-end="url(#fs)"/><circle cx="400" cy="1020" r="11" class="b-stop"/><text x="400" y="1024.5" class="bold lbadge" text-anchor="middle">L9</text><text x="416" y="1016" class="small">bug → fix → review → retest</text><path d="M 385 1112 C 385 1142, 255 1142, 255 1114" class="arrow-stop" marker-end="url(#fs)"/><circle cx="320" cy="1134" r="11" class="b-stop"/><text x="320" y="1138.5" class="bold lbadge" text-anchor="middle">L8</text><text x="214" y="1162" class="small">changes requested / compile fails</text><rect x="480" y="1172" width="130" height="50" rx="8" class="b-acc"/><text x="545.0" y="1194.0" class="bold" text-anchor="middle">qa-engineer</text><text x="545.0" y="1210.0" class="small" text-anchor="middle">test cases / story</text><path d="M 545 1172 V 1114" class="arrow" marker-end="url(#fh)"/><text x="553" y="1158" class="small">cases ready</text><text x="680" y="1190" class="small">starts per story when</text><text x="680" y="1206" class="small">its tasks are reviewed</text><text x="680" y="1222" class="small">AND its cases are ready</text><text x="200" y="1238" class="small">same test case fails 2+ times → escalate to tech-lead for root cause</text><path d="M 495.0 1250 V 1278" class="arrow" marker-end="url(#fh)"/><text x="16" y="1298" class="bold">5 · Verify</text><text x="16" y="1316" class="small">≤30 min</text><text x="16" y="1332" class="small">all in parallel</text><rect x="200" y="1280" width="190" height="46" rx="8" class="b-warn"/><text x="295.0" y="1300.0" class="bold" text-anchor="middle">tech-lead</text><text x="295.0" y="1316.0" class="small" text-anchor="middle">restart + regression</text><rect x="400" y="1280" width="190" height="46" rx="8" class="b-ok"/><text x="495.0" y="1300.0" class="bold" text-anchor="middle">qa-automation</text><text x="495.0" y="1316.0" class="small" text-anchor="middle">full E2E suite</text><rect x="600" y="1280" width="190" height="46" rx="8" class="b-acc"/><text x="695.0" y="1300.0" class="bold" text-anchor="middle">manual-tester</text><text x="695.0" y="1316.0" class="small" text-anchor="middle">end-to-end smoke</text><rect x="200" y="1336" width="190" height="46" rx="8" class="b-acc"/><text x="295.0" y="1356.0" class="bold" text-anchor="middle">code-reviewer</text><text x="295.0" y="1372.0" class="small" text-anchor="middle">full feature diff</text><rect x="400" y="1336" width="190" height="46" rx="8" class="b-acc"/><text x="495.0" y="1356.0" class="bold" text-anchor="middle">quality-metrics</text><text x="495.0" y="1372.0" class="small" text-anchor="middle">QUALITY-METRICS.md</text><rect x="600" y="1336" width="190" height="46" rx="8" class="b-dev"/><text x="695.0" y="1356.0" class="bold" text-anchor="middle">security-auditor</text><text x="695.0" y="1372.0" class="small" text-anchor="middle">if auth/routes/migr./env</text><path d="M 495.0 1382 V 1404" class="arrow" marker-end="url(#fh)"/><rect x="280.0" y="1406" width="430" height="30" rx="15" class="gate"/><text x="495.0" y="1426" text-anchor="middle">gate: PROGRESS gates PASS · no new failures vs baseline</text><path d="M 710.0 1421 H 860 V 1160 H 792" class="arrow-stop" marker-end="url(#fs)"/><circle cx="860" cy="1290.5" r="11" class="b-stop"/><text x="860" y="1295.0" class="bold lbadge" text-anchor="middle">L11</text><text x="876" y="1286.5" class="small">new regression or</text><text x="876" y="1301.5" class="small">Critical security</text><text x="876" y="1316.5" class="small">→ fix tasks to</text><text x="876" y="1331.5" class="small">developers, re-check</text><path d="M 495.0 1436 V 1464" class="arrow" marker-end="url(#fh)"/><text x="16" y="1484" class="bold">6 · Ship</text><text x="16" y="1502" class="small">≤10 min</text><rect x="200" y="1466" width="590" height="50" rx="8" class="b-ok"/><text x="495.0" y="1488.0" class="bold" text-anchor="middle">tech-lead</text><text x="495.0" y="1504.0" class="small" text-anchor="middle">ticks every tasks.md box → opens the PR to main</text><path d="M 495.0 1516 V 1544" class="arrow" marker-end="url(#fh)"/><text x="503.0" y="1535.0" class="small">you merge</text><text x="16" y="1564" class="bold">After merge</text><text x="16" y="1582" class="small">on main</text><rect x="200" y="1546" width="590" height="46" rx="8" class="b-ok"/><text x="495.0" y="1566.0" class="bold" text-anchor="middle">/ship → openspec archive</text><text x="495.0" y="1582.0" class="small" text-anchor="middle">deltas fold into the living specs</text></svg></div>
+<div class="legend">
+<span class="lg-acc">agent</span>
+<span class="lg-warn">tech-lead / gate</span>
+<span class="lg-ok">tests, ship</span>
+<span class="lg-vio">you</span>
+<span class="lg-dash">optional or conditional</span>
+<span class="lg-par">side by side = in parallel</span>
+<span class="lg-loop">loop (L1–L11)</span>
+</div>
+<figcaption>Boxes on the same row run at the same time. In Phase 4 the whole row repeats for every user story, and stories overlap: US02 is still being built while US01 is tested. The lead only coordinates and never writes code.</figcaption>
+</figure>
+
+<h2>Every loop</h2>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Where</th><th>Triggered when</th><th>What happens</th><th>Ends when</th></tr>
+<tr><td class=n>L1</td><td>Prep · requirements quality</td><td>ux-req-critic and business-req-critic (in parallel) score the change; either FAILs</td><td>requirements-enricher fixes Critical/High findings, critics score again</td><td>PASS from both, or 3 rounds, then your approval</td></tr>
+<tr><td class=n>L2</td><td>Prep · mockups</td><td>mockup-validator reports FAIL</td><td>mockup-designer fixes the listed issues</td><td>PASS, or 3 attempts, then your review</td></tr>
+<tr><td class=n>L3</td><td>Phase 1 gate</td><td><code>openspec validate --strict</code> fails or proposal.md has no <code>## Why</code></td><td>product-owner is re-spawned with the validator output</td><td>validation passes</td></tr>
+<tr><td class=n>L4</td><td>Phase 2 · mockups</td><td>mockup-validator reports FAIL</td><td>mockup-designer redoes the mockups once</td><td>one retry; still failing → logged, flow continues</td></tr>
+<tr><td class=n>L5</td><td>Phase 2 gate</td><td>design.md or UX-DESIGN.md missing or incomplete</td><td>architect or ux-designer is re-spawned</td><td>both documents complete</td></tr>
+<tr><td class=n>L6</td><td>Design checkpoint</td><td>you ask for changes</td><td>back to Phase 2 design</td><td>your approval (skipped with <code>--auto</code>)</td></tr>
+<tr><td class=n>L7</td><td>Phase 3 gate</td><td>fewer than 2 dev tasks, a task without <code>[USnn]</code>, or no tasks.md</td><td>scrum-master is re-spawned</td><td>gate passes</td></tr>
+<tr><td class=n>L8</td><td>Phase 4 · code review</td><td>code-reviewer requests changes (including compile errors)</td><td>the same developer reworks the task, reviewer re-reviews</td><td>task approved</td></tr>
+<tr><td class=n>L9</td><td>Phase 4 · story testing</td><td>manual-tester finds a failing test case</td><td>bug task → developer fixes → code-reviewer reviews the fix → manual-tester retests the story</td><td>all test cases of the story pass; same case failing 2+ times escalates to tech-lead</td></tr>
+<tr><td class=n>L10</td><td>Phase 4 · compile gate</td><td>build or runtime problem while tech-lead watches the app</td><td>tech-lead files a bug task for a developer</td><td>everything compiles, lint is clean, app starts</td></tr>
+<tr><td class=n>L11</td><td>Phase 5 gate</td><td>a test that passed in the baseline now fails, a Critical security finding, or any PROGRESS gate not PASS</td><td>fix tasks go to developers (Phase 4 loop), then the checks re-run</td><td>all gates PASS; pre-existing baseline failures do not block</td></tr>
+</table></div>
+
+<h2>Parallel work in short</h2>
+<ul>
+<li><b>Prep:</b> the two requirement critics score at the same time.</li>
+<li><b>Phase 1:</b> product-owner writes the OpenSpec change while ux-designer researches the existing UI.</li>
+<li><b>Phase 2:</b> ux-designer and architect work from the same change at the same time; mockups follow.</li>
+<li><b>Phase 4:</b> up to 4 developers, code-reviewer, qa-engineer, tech-lead, manual-tester and qa-automation all run at once, and each story moves on as soon as it is ready.</li>
+<li><b>Phase 5:</b> regression, full E2E, smoke test, full-diff review, quality metrics and (when auth, routes, migrations or secrets changed) a security audit run together.</li>
+</ul>
+
+<div class="note">Every phase has a time limit (shown under its name). When it runs over, the lead asks you to continue or abort; with <code>--auto</code> it logs a warning and carries on. <code>--size small</code> skips Phase 2 and runs 9 agents; medium runs 11, large 13.</div>
+
+<footer>Source of truth: <code>claude/commands/scrum-team.md</code> and <code>claude/commands/prepare-feature.md</code>, as of v2.2.0.</footer>
+</main>
+</body>
+</html>

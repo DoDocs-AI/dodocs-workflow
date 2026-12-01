@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dodocs-workflow: feature to factory</title>
+<meta name="description" content="How dodocs-workflow builds one feature through the SDLC, automates many features with AGTerm sessions, and where the software factory is heading.">
+<style>
+:root{
+  --bg:#fbfaf7; --surface:#ffffff; --ink:#1d1f23; --muted:#5b616b; --line:#d9d6cf;
+  --accent:#2f5fd0; --accent-soft:#e7eefc;
+  --ok:#1f7a4a; --ok-soft:#e3f3ea;
+  --warn:#9a5b00; --warn-soft:#fbf0dc;
+  --stop:#b3261e; --stop-soft:#fbe5e3;
+  --violet:#6b3fb3; --violet-soft:#efe8fa;
+  --code-bg:#f1efe9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171b; --surface:#1d2026; --ink:#e9e7e2; --muted:#a3a8b1; --line:#353a43;
+    --accent:#8fb0ff; --accent-soft:#1f2b45;
+    --ok:#6fd39c; --ok-soft:#173326;
+    --warn:#f1b45a; --warn-soft:#3a2c14;
+    --stop:#ff8a80; --stop-soft:#3d1d1b;
+    --violet:#c4a6ff; --violet-soft:#2c2342;
+    --code-bg:#262a31;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171b; --surface:#1d2026; --ink:#e9e7e2; --muted:#a3a8b1; --line:#353a43;
+  --accent:#8fb0ff; --accent-soft:#1f2b45;
+  --ok:#6fd39c; --ok-soft:#173326;
+  --warn:#f1b45a; --warn-soft:#3a2c14;
+  --stop:#ff8a80; --stop-soft:#3d1d1b;
+  --violet:#c4a6ff; --violet-soft:#2c2342;
+  --code-bg:#262a31;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
+h2{font-size:1.45rem;margin:56px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:28px 0 8px}
+p,li{max-width:72ch}
+a{color:var(--accent)}
+code{font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.lead{font-size:1.1rem;color:var(--muted);margin-top:0}
+nav.toc{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:24px 0}
+nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+nav.toc li{break-inside:avoid}
+@media (max-width:600px){nav.toc ol{columns:1}}
+figure{margin:20px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+figure .scroll{overflow-x:auto}
+figure svg{display:block;width:100%;height:auto;min-width:600px}
+figcaption{color:var(--muted);font-size:.92rem;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+.tablewrap{overflow-x:auto;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg)}
+.note{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:6px;margin:16px 0}
+.note.stop{border-color:var(--stop);background:var(--stop-soft)}
+.note.ok{border-color:var(--ok);background:var(--ok-soft)}
+.tag{display:inline-block;font-size:.8rem;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.t-ok{color:var(--ok)} .t-warn{color:var(--warn)} .t-stop{color:var(--stop)} .t-acc{color:var(--accent)} .t-vio{color:var(--violet)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.card h3{margin-top:4px}
+/* SVG palette */
+svg text{fill:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+svg .small{font-size:12px;fill:var(--muted)}
+svg .bold{font-weight:600}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .b-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .b-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+svg .b-warn{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .b-stop{fill:var(--stop-soft);stroke:var(--stop);stroke-width:1.5}
+svg .b-vio{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5}
+svg .gate{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .arrow{stroke:var(--muted);stroke-width:1.6;fill:none}
+svg .arrow-acc{stroke:var(--accent);stroke-width:1.8;fill:none}
+svg .arrow-stop{stroke:var(--stop);stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .arrow-ok{stroke:var(--ok);stroke-width:1.6;fill:none}
+svg .lane{fill:none;stroke:var(--line);stroke-dasharray:4 4}
+svg .head{fill:var(--muted)}
+svg .head-acc{fill:var(--accent)}
+svg .head-stop{fill:var(--stop)}
+svg .head-ok{fill:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.88rem;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1.5px solid}
+.lg-acc::before{background:var(--accent-soft);border-color:var(--accent)!important}
+.lg-ok::before{background:var(--ok-soft);border-color:var(--ok)!important}
+.lg-warn::before{background:var(--warn-soft);border-color:var(--warn)!important}
+.lg-stop::before{background:var(--stop-soft);border-color:var(--stop)!important}
+.lg-vio::before{background:var(--violet-soft);border-color:var(--violet)!important}
+footer{color:var(--muted);font-size:.88rem;margin-top:60px;border-top:1px solid var(--line);padding-top:12px}
+</style>
+<style>
+svg .b-dev{fill:var(--violet-soft);stroke:var(--violet);stroke-width:1.5;stroke-dasharray:6 4}
+svg .b-idea{fill:var(--surface);stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 4}
+.levelhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.levelhead .tag{font-size:.85rem}
+.status td:first-child{white-space:nowrap}
+.you{background:var(--violet-soft);border:1px solid var(--violet);border-radius:10px;padding:10px 16px;margin:16px 0}
+.you b{color:var(--violet)}
+h4{font-size:1.02rem;margin:30px 0 4px}
+h4 + p{margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+
+<h1>dodocs-workflow: from one feature to a software factory</h1>
+<p class="lead">This page has three levels. Level 1 is how one feature is built, phase by phase, through the SDLC. Level 2 takes that up a step: many features run at once, each in its own AGTerm session, started and supervised from one place. Level 3, which is in development, is the software factory: work flows in from the issue tracker and comes out as PRs.</p>
+
+<nav class="toc" aria-label="Contents">
+<ol>
+  <li><a href="#levels">Three levels at a glance</a></li>
+  <li><a href="#l1">Level 1 · One feature through the SDLC</a></li>
+  <li><a href="#l2">Level 2 · Automating features with AGTerm sessions</a></li>
+  <li><a href="#l3">Level 3 · The software factory (in development)</a></li>
+  <li><a href="#appendix">Appendix: guard rules, setup, cheat sheet</a></li>
+</ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="levels">Three levels at a glance</h2>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-labelledby="l0t l0d">
+<title id="l0t">Three levels of automation</title>
+<desc id="l0d">Level 1, in use: one feature in one Claude Code session. You start /scrum-team and the agent team goes through the SDLC phases to a PR. Level 2, in use since v2.2.0: many features at once. You tell /control what to do, dw opens a separate AGTerm session for each run, and you only answer approval questions and review PRs. Level 3, in development: the software factory. Issues from Linear or GitHub become runs automatically, run in parallel worktrees by priority, show on a board, and report back to the issue. You set priorities, approve risky actions and merge.</desc>
+<defs><marker id="l0a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<!-- level 1 -->
+<rect x="20" y="210" width="230" height="104" rx="12" class="b-ok"/>
+<text x="36" y="236" class="bold">Level 1 · One feature</text>
+<text x="36" y="258" class="small">one Claude Code session</text>
+<text x="36" y="276" class="small">/scrum-team → SDLC phases → PR</text>
+<text x="36" y="300" class="small">you: start it, approve the design</text>
+<!-- level 2 -->
+<rect x="265" y="115" width="230" height="104" rx="12" class="b-acc"/>
+<text x="281" y="141" class="bold">Level 2 · Many features</text>
+<text x="281" y="163" class="small">/control + dw, one AGTerm session</text>
+<text x="281" y="181" class="small">per run, guard, queue</text>
+<text x="281" y="205" class="small">you: dispatch, approve, review</text>
+<!-- level 3 -->
+<rect x="510" y="20" width="230" height="104" rx="12" class="b-dev"/>
+<text x="526" y="46" class="bold">Level 3 · Software factory</text>
+<text x="526" y="68" class="small">issues in → parallel worktree runs</text>
+<text x="526" y="86" class="small">by priority → PRs + issue updates</text>
+<text x="526" y="110" class="small">you: prioritise, approve, merge</text>
+<!-- steps -->
+<path d="M250 262 H290 V223" class="arrow" marker-end="url(#l0a)"/>
+<path d="M495 167 H535 V128" class="arrow" marker-end="url(#l0a)"/>
+<text x="20" y="196" class="small">in use</text>
+<text x="265" y="101" class="small">in use · v2.2.0</text>
+<text x="600" y="146" class="small">in development</text>
+<text x="20" y="40" class="bold">More work runs without you;</text>
+<text x="20" y="60" class="bold">you keep the decisions:</text>
+<text x="20" y="82" class="small">what to build, risky actions, merge, deploy</text>
+</svg>
+</div>
+<figcaption>Each level reuses the one below it. The factory still runs the Level 1 pipeline inside Level 2 sessions. It only changes where the work comes from and how much runs at once.</figcaption>
+<div class="legend"><span class="lg-ok">in use</span><span class="lg-acc">in use (control point)</span><span class="lg-vio">in development</span></div>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="l1" class="levelhead">Level 1 · One feature through the SDLC <span class="tag t-ok">in use</span></h2>
+<p>A feature moves through the same seven SDLC phases every time. Each phase writes its output to a file, and a check, the gate, must pass before the next phase starts. When a gate fails, the agent that wrote the output does the work again, with the failure pasted into its prompt. You make two decisions: you approve the design, and you merge.</p>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="l1t l1d">
+<title id="l1t">The seven SDLC phases of a feature</title>
+<desc id="l1d">1 Discover, optional: /brainstorm produces a requirements document. 2 Requirements: product-owner writes an OpenSpec change; gate: openspec validate --strict. 3 Design: architect, UX designer and mockups; you approve. 4 Plan: scrum-master writes tasks.md; gate: at least two tasks, each tagged to a user story. 5 Build and test: developers, code review, manual tests and E2E automation, per story in parallel; gate: compile clean and tests pass. 6 Verify: regression against the baseline taken on main, security audit, Definition of Done; gate: all PASS. 7 Release: a PR; you review and merge, deploy, and the spec is archived on main.</desc>
+<defs><marker id="l1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<g font-size="13">
+<rect x="8"   y="30" width="96" height="78" rx="10" class="b-idea"/>
+<rect x="114" y="30" width="96" height="78" rx="10" class="b-ok"/>
+<rect x="220" y="30" width="96" height="78" rx="10" class="b-ok"/>
+<rect x="326" y="30" width="96" height="78" rx="10" class="b-ok"/>
+<rect x="432" y="30" width="96" height="78" rx="10" class="b-ok"/>
+<rect x="538" y="30" width="96" height="78" rx="10" class="b-ok"/>
+<rect x="644" y="30" width="108" height="78" rx="10" class="b-acc"/>
+</g>
+<g text-anchor="middle" style="font-size:13px">
+<text x="56"  y="22" class="small">1</text><text x="162" y="22" class="small">2</text><text x="268" y="22" class="small">3</text>
+<text x="374" y="22" class="small">4</text><text x="480" y="22" class="small">5</text><text x="586" y="22" class="small">6</text><text x="698" y="22" class="small">7</text>
+<text x="56"  y="58" class="bold">Discover</text><text x="56" y="78" class="small">/brainstorm</text><text x="56" y="94" class="small">(optional)</text>
+<text x="162" y="58" class="bold" style="font-size:12.5px">Requirements</text><text x="162" y="78" class="small">product-owner</text><text x="162" y="94" class="small">OpenSpec</text>
+<text x="268" y="58" class="bold">Design</text><text x="268" y="78" class="small">architect, UX,</text><text x="268" y="94" class="small">mockups</text>
+<text x="374" y="58" class="bold">Plan</text><text x="374" y="78" class="small">scrum-master</text><text x="374" y="94" class="small">tasks.md</text>
+<text x="480" y="58" class="bold">Build + test</text><text x="480" y="78" class="small">devs, review,</text><text x="480" y="94" class="small">QA per story</text>
+<text x="586" y="58" class="bold">Verify</text><text x="586" y="78" class="small">regression,</text><text x="586" y="94" class="small">security, DoD</text>
+<text x="698" y="58" class="bold">Release</text><text x="698" y="78" class="small">PR → merge →</text><text x="698" y="94" class="small">deploy</text>
+</g>
+<g>
+<path d="M104 69 H112" class="arrow" marker-end="url(#l1a)"/><path d="M210 69 H218" class="arrow" marker-end="url(#l1a)"/>
+<path d="M316 69 H324" class="arrow" marker-end="url(#l1a)"/><path d="M422 69 H430" class="arrow" marker-end="url(#l1a)"/>
+<path d="M528 69 H536" class="arrow" marker-end="url(#l1a)"/><path d="M634 69 H642" class="arrow" marker-end="url(#l1a)"/>
+</g>
+<!-- gates row -->
+<text x="8" y="140" class="small">gate</text>
+<g text-anchor="middle">
+<rect x="114" y="124" width="96" height="40" rx="6" class="gate"/><text x="162" y="141" class="small">validate</text><text x="162" y="156" class="small">--strict</text>
+<rect x="220" y="124" width="96" height="40" rx="6" class="b-vio"/><text x="268" y="149" class="bold">✋ you</text>
+<rect x="326" y="124" width="96" height="40" rx="6" class="gate"/><text x="374" y="141" class="small">≥2 tasks,</text><text x="374" y="156" class="small">each per US</text>
+<rect x="432" y="124" width="96" height="40" rx="6" class="gate"/><text x="480" y="141" class="small">compiles,</text><text x="480" y="156" class="small">tests pass</text>
+<rect x="538" y="124" width="96" height="40" rx="6" class="gate"/><text x="586" y="141" class="small">all gates</text><text x="586" y="156" class="small">PASS</text>
+<rect x="644" y="124" width="108" height="40" rx="6" class="b-vio"/><text x="698" y="149" class="bold">✋ you merge</text>
+</g>
+<!-- baseline -->
+<rect x="326" y="190" width="308" height="44" rx="8" class="box" stroke-dasharray="5 4"/>
+<text x="480" y="209" text-anchor="middle" class="small">before the branch: E2E on main = baseline</text>
+<text x="480" y="225" text-anchor="middle" class="small">only new failures count as regressions</text>
+</svg>
+</div>
+<figcaption>Green phases are run by the agent team. Violet marks your decisions. With <code>--auto</code> the design approval is skipped, so the only human step left is the merge.</figcaption>
+</figure>
+
+<h3>What each phase produces</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>SDLC phase</th><th>Who</th><th>Output</th><th>Moves on when</th></tr></thead>
+<tbody>
+<tr><td>1 · Discover</td><td>brainstorm-facilitator</td><td>FRD: researched, stress-tested idea</td><td>you decide to build it</td></tr>
+<tr><td>2 · Requirements</td><td>product-owner</td><td><code>openspec/changes/&lt;slug&gt;/proposal.md</code> + delta specs</td><td><code>openspec validate --strict</code> passes</td></tr>
+<tr><td>3 · Design</td><td>architect, ux-designer, mockup-designer, mockup-validator</td><td><code>design.md</code>, <code>UX-DESIGN.md</code>, clickable mockups on your real components</td><td>you approve (skipped with <code>--auto</code>)</td></tr>
+<tr><td>4 · Plan</td><td>scrum-master</td><td><code>tasks.md</code>, tasks assigned with no shared files, one migration owner</td><td>≥ 2 tasks, each tagged to a user story</td></tr>
+<tr><td>5 · Build + test</td><td>frontend/backend devs, code-reviewer, qa-engineer, manual-tester, qa-automation, tech-lead</td><td>commits, test cases, E2E tests, bug tasks</td><td>compiles, app runs, manual tests pass</td></tr>
+<tr><td>6 · Verify</td><td>tech-lead, code-reviewer, quality-metrics-collector, security-auditor (if auth, routes, migrations or secrets changed)</td><td>regression result, <code>QUALITY-METRICS.md</code>, security report</td><td>every gate in <code>PROGRESS.md</code> is PASS; no Critical security finding</td></tr>
+<tr><td>7 · Release</td><td>tech-lead → you</td><td>PR → merge → deploy; <code>openspec archive</code> on main after merge (<code>/ship</code>)</td><td>you merge</td></tr>
+</tbody></table></div>
+<p><code>docs/features/&lt;slug&gt;/PROGRESS.md</code> is the live dashboard: phase, gate table, tasks, bugs. Open it at any time to see which gate is holding the work.</p>
+
+<h3 id="by-phase">Phase by phase: who works when</h3>
+<p>One timeline per phase. Each row is an agent or a person, and time runs left to right. Boxes on different rows that sit at the same time run in parallel.</p>
+<div class="legend"><span class="lg-ok">agent</span><span class="lg-vio">you</span><span class="lg-warn">team lead check / gate</span><span class="lg-stop">retry or fix</span></div>
+<h4>1 · Discover</h4>
+<p>Optional. Use it when the idea is still raw. The facilitator researches the market first, then asks hard questions across at least five areas, and writes an FRD.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 156" role="img" aria-labelledby="p1-t p1-d">
+<title id="p1-t">Phase 1 Discover: who works when</title>
+<desc id="p1-d">brainstorm-facilitator researches the market, then asks you adversarial questions while you answer, then writes the FRD. You decide whether to build.</desc>
+<defs><marker id="p1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p1-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">you</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">brainstorm-facilitator</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<rect x="160.0" y="70" width="175.5" height="30" rx="6" class="b-ok"/>
+<text x="247.8" y="90" text-anchor="middle">market research</text>
+<rect x="341.4" y="70" width="216.4" height="30" rx="6" class="b-ok"/>
+<text x="449.6" y="90" text-anchor="middle">adversarial questions</text>
+<rect x="341.4" y="24" width="216.4" height="30" rx="6" class="b-vio"/>
+<text x="449.6" y="44" text-anchor="middle">answer</text>
+<rect x="563.6" y="70" width="111.1" height="30" rx="6" class="b-ok"/>
+<text x="619.2" y="90" text-anchor="middle">write FRD</text>
+<rect x="680.6" y="24" width="64.4" height="30" rx="6" class="b-vio"/>
+<text x="712.8" y="44" text-anchor="middle" class="small" style="fill:var(--ink)">build it?</text>
+<text x="160" y="148" class="small">time →</text>
+</svg>
+</div>
+<figcaption>Output: an FRD, the Feature Requirements Document. It feeds <code>/prepare-feature</code> or <code>/scrum-team</code>.</figcaption>
+</figure>
+<h4>2 · Requirements</h4>
+<p>The product-owner turns the ask into an OpenSpec change. Without <code>--auto</code> it interviews you; with <code>--auto</code> it derives the requirements and lists its assumptions. At the same time the ux-designer studies the existing UI. If the feature was already prepared with <code>/prepare-feature</code>, the product-owner is skipped.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 248" role="img" aria-labelledby="p2-t p2-d">
+<title id="p2-t">Phase 2 Requirements: who works when</title>
+<desc id="p2-d">The team lead creates PROGRESS.md. product-owner interviews you, or derives requirements with --auto, then writes proposal.md and delta specs and self-validates. In parallel the ux-designer researches existing UI patterns. The team lead runs openspec validate --strict; on failure the product-owner is re-spawned with the output.</desc>
+<defs><marker id="p2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p2-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">you</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">product-owner</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<text x="10" y="135" class="bold">ux-designer</text>
+<line x1="150" y1="153" x2="745" y2="153" class="lane"/>
+<text x="10" y="181" class="bold">team lead</text>
+<line x1="150" y1="199" x2="745" y2="199" class="lane"/>
+<rect x="160.0" y="162" width="93.6" height="30" rx="6" class="gate"/>
+<text x="206.8" y="182" text-anchor="middle">PROGRESS</text>
+<rect x="177.6" y="24" width="204.8" height="30" rx="6" class="b-vio"/>
+<text x="279.9" y="44" text-anchor="middle">answer questions</text>
+<rect x="177.6" y="70" width="204.8" height="30" rx="6" class="b-ok"/>
+<text x="279.9" y="90" text-anchor="middle">interview / derive</text>
+<rect x="388.1" y="70" width="193.1" height="30" rx="6" class="b-ok"/>
+<text x="484.7" y="90" text-anchor="middle">proposal + delta specs</text>
+<rect x="587.0" y="70" width="76.1" height="30" rx="6" class="b-ok"/>
+<text x="625.1" y="90" text-anchor="middle" class="small" style="fill:var(--ink)">self-check</text>
+<rect x="177.6" y="116" width="415.3" height="30" rx="6" class="b-ok"/>
+<text x="385.2" y="136" text-anchor="middle">research existing pages, patterns, components</text>
+<rect x="669.0" y="162" width="76.0" height="30" rx="6" class="gate"/>
+<text x="707.0" y="182" text-anchor="middle">validate</text>
+<path d="M686.5 162 C 686.5 131, 628.0 131, 628.0 102" class="arrow-stop" marker-end="url(#p2-m)"/>
+<text x="160" y="240" class="small">time →</text>
+<text x="745" y="240" text-anchor="end" class="small">fails → product-owner again</text>
+</svg>
+</div>
+<figcaption>Gate: <code>openspec validate --strict</code> exits 0, <code>## Why</code> is filled in, and at least one delta spec exists.</figcaption>
+</figure>
+<h4>3 · Design</h4>
+<p>The architect and the ux-designer work in parallel from the same OpenSpec change. After both finish, mockups are built from your real components and validated. Then the pipeline stops for you. This phase is skipped at <code>--size small</code>, and the mockup steps are skipped if the mockups were prepared during the day.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 340" role="img" aria-labelledby="p3-t p3-d">
+<title id="p3-t">Phase 3 Design: who works when</title>
+<desc id="p3-d">architect writes design.md and ux-designer writes UX-DESIGN.md at the same time. Then mockup-designer builds mockups and mockup-validator checks them; on failure the mockups are fixed once. The team lead checks the artifacts and starts the mockup preview. You review and approve; with --auto this is skipped.</desc>
+<defs><marker id="p3-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p3-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">architect</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">ux-designer</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<text x="10" y="135" class="bold">mockup-designer</text>
+<line x1="150" y1="153" x2="745" y2="153" class="lane"/>
+<text x="10" y="181" class="bold">mockup-validator</text>
+<line x1="150" y1="199" x2="745" y2="199" class="lane"/>
+<text x="10" y="227" class="bold">team lead</text>
+<line x1="150" y1="245" x2="745" y2="245" class="lane"/>
+<text x="10" y="273" class="bold">you</text>
+<line x1="150" y1="291" x2="745" y2="291" class="lane"/>
+<rect x="160.0" y="24" width="257.4" height="30" rx="6" class="b-ok"/>
+<text x="288.7" y="44" text-anchor="middle">design.md + File Inventory</text>
+<rect x="160.0" y="70" width="222.3" height="30" rx="6" class="b-ok"/>
+<text x="271.1" y="90" text-anchor="middle">UX-DESIGN.md</text>
+<rect x="423.2" y="116" width="111.1" height="30" rx="6" class="b-ok"/>
+<text x="478.8" y="136" text-anchor="middle">mockups</text>
+<rect x="540.2" y="162" width="58.5" height="30" rx="6" class="b-ok"/>
+<text x="569.5" y="182" text-anchor="middle">check</text>
+<rect x="604.6" y="116" width="46.8" height="30" rx="6" class="b-stop"/>
+<text x="628.0" y="136" text-anchor="middle">fix</text>
+<rect x="657.2" y="208" width="52.6" height="30" rx="6" class="gate"/>
+<text x="683.6" y="228" text-anchor="middle" class="small" style="fill:var(--ink)">preview</text>
+<rect x="657.2" y="254" width="87.8" height="30" rx="6" class="b-vio"/>
+<text x="701.1" y="274" text-anchor="middle">approve</text>
+<path d="M587.0 162 C 587.0 154, 628.0 154, 628.0 148" class="arrow-stop" marker-end="url(#p3-m)"/>
+<text x="160" y="332" class="small">time →</text>
+<text x="745" y="332" text-anchor="end" class="small">✋ the only stop for you (not with --auto)</text>
+</svg>
+</div>
+<figcaption>Gate: <code>design.md</code> has endpoints or components and a File Inventory, and <code>UX-DESIGN.md</code> has at least one user flow. Then you approve. The mockup preview runs on port 3100.</figcaption>
+</figure>
+<h4>4 · Plan</h4>
+<p>The scrum-master turns the design into tasks. Three rules apply: only <code>backend-dev-1</code> writes migrations, no two developers touch the same file, and every task belongs to a user story.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 156" role="img" aria-labelledby="p4-t p4-d">
+<title id="p4-t">Phase 4 Plan: who works when</title>
+<desc id="p4-d">scrum-master reads design.md and the delta specs, writes tasks.md, then creates and assigns tasks with dependencies. The team lead checks there are at least two developer tasks, each with a user story prefix; otherwise scrum-master is re-spawned.</desc>
+<defs><marker id="p4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p4-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">scrum-master</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">team lead</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<rect x="160.0" y="24" width="146.2" height="30" rx="6" class="b-ok"/>
+<text x="233.1" y="44" text-anchor="middle" class="small" style="fill:var(--ink)">read design + specs</text>
+<rect x="312.1" y="24" width="152.1" height="30" rx="6" class="b-ok"/>
+<text x="388.1" y="44" text-anchor="middle">write tasks.md</text>
+<rect x="470.1" y="24" width="169.7" height="30" rx="6" class="b-ok"/>
+<text x="554.9" y="44" text-anchor="middle">create + assign tasks</text>
+<rect x="645.5" y="70" width="99.5" height="30" rx="6" class="gate"/>
+<text x="695.3" y="90" text-anchor="middle">≥2 tasks, US</text>
+<path d="M674.8 70 C 674.8 62, 569.5 62, 569.5 56" class="arrow-stop" marker-end="url(#p4-m)"/>
+<text x="160" y="148" class="small">time →</text>
+<text x="745" y="148" text-anchor="end" class="small">fails → scrum-master again</text>
+</svg>
+</div>
+<figcaption>Output: <code>openspec/changes/&lt;slug&gt;/tasks.md</code> as a checklist, plus live tasks with <code>blockedBy</code> dependencies.</figcaption>
+</figure>
+<h4>5 · Build + test</h4>
+<p>Everyone starts together. Test cases are written <b>in parallel with the code</b>: qa-engineer writes them story by story from the OpenSpec change while developers build. The manual tester starts a story <b>only when two things are true</b>: the story's code has passed review, and its test cases exist (the two grey arrows). It does not wait for the other stories. When a story passes, qa-automation turns it into Playwright E2E tests. A failed test becomes a bug task: fix → review → retest.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 340" role="img" aria-labelledby="p5-t p5-d">
+<title id="p5-t">Phase 5 Build and test: who works when</title>
+<desc id="p5-d">Developers build US01, US02, US03 one after another. code-reviewer reviews each story after it is built. qa-engineer writes test cases for US01, US02, US03 from the start, in parallel with development. manual-tester starts testing a story only when the story is reviewed and its test cases are ready: US01 starts after US01 review and US01 cases; US02 after US02 review and US02 cases. US02 fails, a bug fix goes to developers, is reviewed, and US02 is retested and passes. US03 is tested after its review. qa-automation writes E2E tests for a story after it passes manual testing. tech-lead keeps the app running and the compile gate green throughout.</desc>
+<defs><marker id="p5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p5-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">developers</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">code-reviewer</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<text x="10" y="135" class="bold">manual-tester</text>
+<line x1="150" y1="153" x2="745" y2="153" class="lane"/>
+<text x="10" y="181" class="bold">qa-engineer</text>
+<line x1="150" y1="199" x2="745" y2="199" class="lane"/>
+<text x="10" y="227" class="bold">qa-automation</text>
+<line x1="150" y1="245" x2="745" y2="245" class="lane"/>
+<text x="10" y="273" class="bold">tech-lead</text>
+<line x1="150" y1="291" x2="745" y2="291" class="lane"/>
+<rect x="160.0" y="24" width="105.3" height="30" rx="6" class="b-ok"/>
+<text x="212.7" y="44" text-anchor="middle">build US01</text>
+<rect x="271.1" y="24" width="105.3" height="30" rx="6" class="b-acc"/>
+<text x="323.8" y="44" text-anchor="middle">build US02</text>
+<rect x="382.3" y="24" width="105.3" height="30" rx="6" class="b-vio"/>
+<text x="435.0" y="44" text-anchor="middle">build US03</text>
+<rect x="516.9" y="24" width="58.5" height="30" rx="6" class="b-stop"/>
+<text x="546.1" y="44" text-anchor="middle" class="small" style="fill:var(--ink)">fix bug</text>
+<rect x="271.1" y="70" width="64.4" height="30" rx="6" class="b-ok"/>
+<text x="303.3" y="90" text-anchor="middle">US01</text>
+<rect x="382.3" y="70" width="64.3" height="30" rx="6" class="b-acc"/>
+<text x="414.5" y="90" text-anchor="middle">US02</text>
+<rect x="581.2" y="70" width="35.1" height="30" rx="6" class="b-stop"/>
+<text x="598.8" y="90" text-anchor="middle">fix</text>
+<rect x="622.1" y="70" width="64.4" height="30" rx="6" class="b-vio"/>
+<text x="654.3" y="90" text-anchor="middle">US03</text>
+<rect x="160.0" y="162" width="93.6" height="30" rx="6" class="b-ok"/>
+<text x="206.8" y="182" text-anchor="middle">cases US01</text>
+<rect x="259.4" y="162" width="93.6" height="30" rx="6" class="b-acc"/>
+<text x="306.2" y="182" text-anchor="middle">cases US02</text>
+<rect x="358.9" y="162" width="93.6" height="30" rx="6" class="b-vio"/>
+<text x="405.7" y="182" text-anchor="middle">cases US03</text>
+<rect x="341.4" y="116" width="87.8" height="30" rx="6" class="b-ok"/>
+<text x="385.2" y="136" text-anchor="middle" class="small" style="fill:var(--ink)">test US01 ✓</text>
+<rect x="452.5" y="116" width="64.4" height="30" rx="6" class="b-stop"/>
+<text x="484.7" y="136" text-anchor="middle">US02 ✗</text>
+<rect x="622.1" y="116" width="64.4" height="30" rx="6" class="b-acc"/>
+<text x="654.3" y="136" text-anchor="middle">US02 ✓</text>
+<rect x="692.4" y="116" width="52.6" height="30" rx="6" class="b-vio"/>
+<text x="718.7" y="136" text-anchor="middle">US03 ✓</text>
+<rect x="434.9" y="208" width="99.4" height="30" rx="6" class="b-ok"/>
+<text x="484.7" y="228" text-anchor="middle">E2E US01</text>
+<rect x="686.5" y="208" width="58.5" height="30" rx="6" class="b-acc"/>
+<text x="715.8" y="228" text-anchor="middle" class="small" style="fill:var(--ink)">E2E US02</text>
+<rect x="160.0" y="254" width="585.0" height="30" rx="6" class="b-warn"/>
+<text x="452.5" y="274" text-anchor="middle">app running · compile gate · bug tasks · escalations</text>
+<path d="M317.9 100 V108.0 H358.9 V114" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M230.2 162 V151.0 H370.6 V148" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M429.1 100 V108.0 H470.1 V114" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M329.6 162 V157.0 H481.8 V148" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M604.6 100 V108.0 H639.7 V114" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M669.0 100 V108.0 H709.9 V114" class="arrow" marker-end="url(#p5-n)"/>
+<path d="M487.6 116 C 487.6 85, 534.4 85, 534.4 56" class="arrow-stop" marker-end="url(#p5-m)"/>
+<text x="160" y="332" class="small">time →</text>
+<text x="745" y="332" text-anchor="end" class="small">grey arrow = must be ready first · red = bug loop</text>
+</svg>
+</div>
+<figcaption>Read it per story. <span class="tag t-ok">US01</span>: built → reviewed and test cases ready → tested ✓ → E2E. <span class="tag t-acc">US02</span>: tested ✗ → fix → re-review → retested ✓ → E2E. <span class="tag t-vio">US03</span>: its cases were ready long before the code, so the tester starts right after review. Up to 8 agents run at once. Gate: compiles, the app is running, and all manual test cases pass.</figcaption>
+</figure>
+<h4>6 · Verify</h4>
+<p>Once every story passes, the whole feature is checked together. The regression check compares against the baseline taken on <code>main</code>, so only new failures count. The security auditor joins only when the diff touches auth, routes, middleware, migrations or secrets.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 386" role="img" aria-labelledby="p6-t p6-d">
+<title id="p6-t">Phase 6 Verify: who works when</title>
+<desc id="p6-d">In parallel: tech-lead restarts the app and checks regressions against the baseline, qa-automation runs the full E2E suite, manual-tester does an end-to-end smoke test, code-reviewer reviews the whole diff, quality-metrics-collector writes QUALITY-METRICS.md, and security-auditor reviews if sensitive files changed. Then the team lead checks every gate in PROGRESS.md is PASS; a Critical security finding sends fix tasks back to developers.</desc>
+<defs><marker id="p6-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p6-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">tech-lead</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">qa-automation</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<text x="10" y="135" class="bold">manual-tester</text>
+<line x1="150" y1="153" x2="745" y2="153" class="lane"/>
+<text x="10" y="181" class="bold">code-reviewer</text>
+<line x1="150" y1="199" x2="745" y2="199" class="lane"/>
+<text x="10" y="227" class="bold">quality-metrics</text>
+<line x1="150" y1="245" x2="745" y2="245" class="lane"/>
+<text x="10" y="273" class="bold">security-auditor</text>
+<line x1="150" y1="291" x2="745" y2="291" class="lane"/>
+<text x="10" y="319" class="bold">team lead</text>
+<line x1="150" y1="337" x2="745" y2="337" class="lane"/>
+<rect x="160.0" y="24" width="351.0" height="30" rx="6" class="b-ok"/>
+<text x="335.5" y="44" text-anchor="middle">restart app · regression vs baseline</text>
+<rect x="160.0" y="70" width="409.5" height="30" rx="6" class="b-ok"/>
+<text x="364.8" y="90" text-anchor="middle">full E2E suite</text>
+<rect x="160.0" y="116" width="263.2" height="30" rx="6" class="b-ok"/>
+<text x="291.6" y="136" text-anchor="middle">end-to-end smoke</text>
+<rect x="160.0" y="162" width="380.2" height="30" rx="6" class="b-ok"/>
+<text x="350.1" y="182" text-anchor="middle">review whole feature diff</text>
+<rect x="160.0" y="208" width="234.0" height="30" rx="6" class="b-ok"/>
+<text x="277.0" y="228" text-anchor="middle">QUALITY-METRICS</text>
+<rect x="160.0" y="254" width="362.7" height="30" rx="6" class="b-idea"/>
+<text x="341.4" y="274" text-anchor="middle">only if auth/routes/migrations/secrets</text>
+<rect x="581.2" y="300" width="163.8" height="30" rx="6" class="gate"/>
+<text x="663.1" y="320" text-anchor="middle">all gates PASS?</text>
+<text x="160" y="378" class="small">time →</text>
+<text x="745" y="378" text-anchor="end" class="small">Critical security finding → fix tasks → re-audit</text>
+</svg>
+</div>
+<figcaption>Gate: every row in <code>PROGRESS.md</code> is PASS. That includes 100% acceptance-criteria traceability, all 10 Definition-of-Done checks, quality metrics not FAIL, and no Critical security finding.</figcaption>
+</figure>
+<h4>7 · Release</h4>
+<p>The team stops at the PR. Merging and deploying are yours. When the run is started through <code>dw</code>, a push or merge to main and a deploy are held by the guard until you answer. After the merge, <code>/ship</code> archives the OpenSpec change on main, folding it into the living specs.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 248" role="img" aria-labelledby="p7-t p7-d">
+<title id="p7-t">Phase 7 Release: who works when</title>
+<desc id="p7-d">tech-lead ticks the remaining tasks.md boxes and opens the PR. You review and merge. The project&#x27;s CI/CD deploys: usually dev automatically, prod behind a manual approval. After the merge, /ship runs openspec archive on main.</desc>
+<defs><marker id="p7-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker><marker id="p7-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+<text x="10" y="43" class="bold">tech-lead</text>
+<line x1="150" y1="61" x2="745" y2="61" class="lane"/>
+<text x="10" y="89" class="bold">you</text>
+<line x1="150" y1="107" x2="745" y2="107" class="lane"/>
+<text x="10" y="135" class="bold">CI / CD</text>
+<line x1="150" y1="153" x2="745" y2="153" class="lane"/>
+<text x="10" y="181" class="bold">/ship</text>
+<line x1="150" y1="199" x2="745" y2="199" class="lane"/>
+<rect x="160.0" y="24" width="163.8" height="30" rx="6" class="b-ok"/>
+<text x="241.9" y="44" text-anchor="middle">tick tasks.md · PR</text>
+<rect x="329.6" y="70" width="169.7" height="30" rx="6" class="b-vio"/>
+<text x="414.5" y="90" text-anchor="middle">review PR</text>
+<rect x="505.1" y="70" width="64.4" height="30" rx="6" class="b-vio"/>
+<text x="537.3" y="90" text-anchor="middle">merge</text>
+<rect x="575.4" y="116" width="76.0" height="30" rx="6" class="b-acc"/>
+<text x="613.4" y="136" text-anchor="middle" class="small" style="fill:var(--ink)">deploy dev</text>
+<rect x="657.2" y="70" width="87.8" height="30" rx="6" class="b-vio"/>
+<text x="701.1" y="90" text-anchor="middle" class="small" style="fill:var(--ink)">approve prod</text>
+<rect x="657.2" y="116" width="87.8" height="30" rx="6" class="b-acc"/>
+<text x="701.1" y="136" text-anchor="middle" class="small" style="fill:var(--ink)">deploy prod</text>
+<rect x="575.4" y="162" width="169.6" height="30" rx="6" class="b-ok"/>
+<text x="660.2" y="182" text-anchor="middle" class="small" style="fill:var(--ink)">openspec archive on main</text>
+<text x="160" y="240" class="small">time →</text>
+</svg>
+</div>
+<figcaption><code>/scrum-team</code> never archives on the feature branch. That would claim the behavior exists while the code is still in review. How deploys run depends on the project's CI/CD.</figcaption>
+</figure>
+
+<h3>Which command starts the SDLC</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>You have</th><th>Run</th><th>Phases it covers</th></tr></thead>
+<tbody>
+<tr><td>a raw idea</td><td><code>/brainstorm</code></td><td>1</td></tr>
+<tr><td>a feature to agree on today</td><td><code>/prepare-feature</code></td><td>2–3, then stops for your approval</td></tr>
+<tr><td>a new feature</td><td><code>/scrum-team [--auto] [--size small|medium|large]</code></td><td>2–7 (skips 2–3 if already prepared)</td></tr>
+<tr><td>a change to an existing feature</td><td><code>/change-request</code></td><td>2–7, with deltas against the living specs</td></tr>
+<tr><td>a bug</td><td><code>/fix-the-issue</code>, <code>/fix-and-ship</code></td><td>a shorter loop: root cause → fix → review → verify → PR</td></tr>
+<tr><td>prepared features to build overnight</td><td><code>/batch-features</code></td><td>2–7 for each, no stops</td></tr>
+<tr><td>open PRs to land</td><td><code>/merge-features</code>, <code>/ship</code></td><td>7</td></tr>
+</tbody></table></div>
+<p>Team size: <code>small</code> has 9 agents and no Design phase. <code>medium</code> has 11, with one backend dev. <code>large</code>, the default, has 13.</p>
+
+<!-- ============================================================ -->
+<h2 id="l2" class="levelhead">Level 2 · Automating features with AGTerm sessions <span class="tag t-acc">in use · v2.2.0</span></h2>
+<p>At Level 1 you sit in one session and watch one feature. At Level 2 you stop doing that. You tell <code>/control</code> what to build and where. <code>dw</code> opens a new AGTerm session for each run, and the Level 1 pipeline runs there in the background. You only come back when a question pops up or a PR is ready.</p>
+
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 430" role="img" aria-labelledby="f1t f1d">
+<title id="f1t">Overview: you, the control point, AGTerm sessions, the pipeline, the PR</title>
+<desc id="f1d">You write a request in the /control session. It calls dw run, and dw opens a separate background AGTerm session for the project. In that session Claude Code runs the command, for example /scrum-team. Every tool call goes through the guard. Risky actions are held and shown to you as an AGTerm dialog. The work ends in a branch, a PR and a result note, which dw reads to mark the run done, failed or blocked.</desc>
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+  <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-acc"/></marker>
+  <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker>
+</defs>
+<rect x="40" y="20" width="150" height="64" rx="10" class="b-vio"/>
+<text x="115" y="48" text-anchor="middle" class="bold">You</text>
+<text x="115" y="68" text-anchor="middle" class="small">"fix login in slotme"</text>
+<rect x="250" y="20" width="230" height="64" rx="10" class="b-acc"/>
+<text x="365" y="46" text-anchor="middle" class="bold">/control  →  dw</text>
+<text x="365" y="66" text-anchor="middle" class="small">project registry, queue, status</text>
+<path d="M190 52 H246" class="arrow-acc" marker-end="url(#ara)"/>
+<rect x="20" y="120" width="720" height="210" rx="12" class="lane"/>
+<text x="36" y="142" class="bold">AGTerm</text>
+<text x="100" y="142" class="small">one session per run</text>
+<path d="M380 84 V156" class="arrow-acc" marker-end="url(#ara)"/>
+<text x="388" y="112" class="small">dw run</text>
+<g>
+<rect x="40" y="160" width="210" height="150" rx="10" class="box"/>
+<text x="145" y="184" text-anchor="middle" class="bold">run: slotme</text>
+<text x="145" y="206" text-anchor="middle" class="small">Claude Code</text>
+<rect x="58" y="218" width="174" height="34" rx="6" class="b-ok"/>
+<text x="145" y="240" text-anchor="middle">/fix-the-issue …</text>
+<rect x="58" y="262" width="174" height="34" rx="6" class="b-warn"/>
+<text x="145" y="284" text-anchor="middle">guard on every call</text>
+</g>
+<g>
+<rect x="275" y="160" width="210" height="150" rx="10" class="box"/>
+<text x="380" y="184" text-anchor="middle" class="bold">run: dodocs-new</text>
+<text x="380" y="206" text-anchor="middle" class="small">Claude Code + agent team</text>
+<rect x="293" y="218" width="174" height="34" rx="6" class="b-ok"/>
+<text x="380" y="240" text-anchor="middle">/scrum-team --auto …</text>
+<rect x="293" y="262" width="174" height="34" rx="6" class="b-warn"/>
+<text x="380" y="284" text-anchor="middle">guard on every call</text>
+</g>
+<g>
+<rect x="510" y="160" width="210" height="150" rx="10" class="box" stroke-dasharray="6 4"/>
+<text x="615" y="184" text-anchor="middle" class="bold">queued</text>
+<text x="615" y="210" text-anchor="middle" class="small">at most 1 active run</text>
+<text x="615" y="228" text-anchor="middle" class="small">per project, 3 in total;</text>
+<text x="615" y="246" text-anchor="middle" class="small">the rest wait and</text>
+<text x="615" y="264" text-anchor="middle" class="small">start on their own</text>
+</g>
+<path d="M40 279 C 8 279, 8 60, 36 54" class="arrow-stop" marker-end="url(#ars)"/>
+<text x="44" y="106" class="small">question dialog</text>
+<rect x="140" y="360" width="200" height="54" rx="10" class="b-ok"/>
+<text x="240" y="384" text-anchor="middle" class="bold">branch + PR</text>
+<text x="240" y="402" text-anchor="middle" class="small">merge and deploy are yours</text>
+<rect x="420" y="360" width="250" height="54" rx="10" class="b-acc"/>
+<text x="545" y="384" text-anchor="middle" class="bold">result note</text>
+<text x="545" y="402" text-anchor="middle" class="small">DONE / BLOCKED / FAILED → dw</text>
+<path d="M380 310 V340 H240 V356" class="arrow" marker-end="url(#ar)"/>
+<path d="M380 310 V340 H545 V356" class="arrow" marker-end="url(#ar)"/>
+</svg>
+</div>
+<figcaption>The control point only routes, starts, watches and reports. It never edits a project; the run sessions do all the work.</figcaption>
+<div class="legend"><span class="lg-vio">person</span><span class="lg-acc">dw / control</span><span class="lg-ok">agent work</span><span class="lg-warn">guard check</span><span class="lg-stop">question to you</span></div>
+</figure>
+
+<div class="you"><b>Your job at Level 2</b>
+<ol>
+<li><b>Dispatch:</b> "build invoice sync in dodocs" → <code>dw run dodocs "/scrum-team --auto invoice sync"</code>.</li>
+<li><b>Answer questions:</b> a risky action such as a push to main, a deploy or a DB delete opens a dialog in AGTerm with a notification.</li>
+<li><b>Ask for status:</b> "what's going on?" → <code>dw status</code>: what needs you, what's running, what finished.</li>
+<li><b>Review and merge the PRs.</b></li>
+</ol></div>
+
+<h3>A run's life</h3>
+<p>Each run is one command in one project. It runs in its own session, and at the end it writes a one-word result note: DONE, BLOCKED or FAILED. <code>dw</code> reads that note to move the run on.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 310" role="img" aria-labelledby="f6t f6d">
+<title id="f6t">Run states</title>
+<desc id="f6d">dw run queues the run or starts it at once. queued becomes running when there is room. running becomes blocked when the session waits for input, the guard waits for approval, or the result note says BLOCKED, and goes back to running when work resumes. From running or blocked: a DONE note means done and the session is closed; a FAILED note means failed; a session closed without a note means interrupted, which dw resume can continue; dw cancel means cancelled.</desc>
+<defs>
+  <marker id="ar6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+  <marker id="ar6o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-ok"/></marker>
+  <marker id="ar6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker>
+</defs>
+<rect x="190" y="14" width="170" height="290" rx="14" class="lane"/>
+<text x="204" y="36" class="small">active</text>
+<rect x="20" y="60" width="120" height="50" rx="25" class="box" stroke-dasharray="5 4"/>
+<text x="80" y="90" text-anchor="middle" class="bold">queued</text>
+<path d="M140 85 H206" class="arrow" marker-end="url(#ar6)"/>
+<text x="142" y="76" class="small">room free</text>
+<rect x="210" y="60" width="130" height="50" rx="25" class="b-ok"/>
+<text x="275" y="90" text-anchor="middle" class="bold">running</text>
+<rect x="210" y="220" width="130" height="50" rx="25" class="b-stop"/>
+<text x="275" y="250" text-anchor="middle" class="bold">blocked</text>
+<path d="M255 110 V216" class="arrow-stop" marker-end="url(#ar6s)"/>
+<path d="M295 220 V114" class="arrow-ok" marker-end="url(#ar6o)"/>
+<text x="20" y="200" class="small">waiting for input,</text>
+<text x="20" y="216" class="small">for approval, or</text>
+<text x="20" y="232" class="small">note says BLOCKED</text>
+<path d="M140 212 H200" class="arrow" />
+<text x="303" y="170" class="small">resumes</text>
+<rect x="520" y="20" width="220" height="50" rx="10" class="b-ok"/>
+<text x="630" y="42" text-anchor="middle" class="bold">done</text>
+<text x="630" y="60" text-anchor="middle" class="small">session is closed*</text>
+<rect x="520" y="90" width="220" height="50" rx="10" class="b-stop"/>
+<text x="630" y="112" text-anchor="middle" class="bold">failed</text>
+<text x="630" y="130" text-anchor="middle" class="small">session stays open</text>
+<rect x="520" y="160" width="220" height="50" rx="10" class="b-warn"/>
+<text x="630" y="182" text-anchor="middle" class="bold">interrupted</text>
+<text x="630" y="200" text-anchor="middle" class="small">dw resume &lt;id&gt; → running</text>
+<rect x="520" y="230" width="220" height="50" rx="10" class="box"/>
+<text x="630" y="252" text-anchor="middle" class="bold">cancelled</text>
+<text x="630" y="270" text-anchor="middle" class="small">also from queued</text>
+<path d="M360 45 H516" class="arrow" marker-end="url(#ar6)"/>
+<text x="372" y="38" class="small">note DONE</text>
+<path d="M360 115 H516" class="arrow" marker-end="url(#ar6)"/>
+<text x="372" y="108" class="small">note FAILED</text>
+<path d="M360 185 H516" class="arrow" marker-end="url(#ar6)"/>
+<text x="372" y="170" class="small">session closed,</text>
+<text x="372" y="200" class="small">no DONE/FAILED note</text>
+<path d="M360 255 H516" class="arrow" marker-end="url(#ar6)"/>
+<text x="372" y="248" class="small">dw cancel &lt;id&gt;</text>
+</svg>
+</div>
+<figcaption>* Closing a session stops anything still running in it, such as a preview server. If you want to browse the result afterwards, start with <code>dw run --keep-open</code> or set <code>"close_done_sessions": false</code> in <code>registry.json</code>. An interrupted run is never re-run automatically.</figcaption>
+</figure>
+
+<h3>Approvals: the guard</h3>
+<p>The guard checks every tool call a run makes. Everyday work goes straight through. Risky actions are held until you answer: merge or push to the default branch, deploy, publish or send outward, spend money, destructive data commands, and changes to the control point itself.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 480" role="img" aria-labelledby="f7t f7d">
+<title id="f7t">The path of one tool call through the guard</title>
+<desc id="f7d">The agent makes a call. The PreToolUse hook runs dw guard. If the action is not risky, or a project automatic approval covers it, it goes through. If it is risky, the run is marked blocked, an AGTerm question opens and a notification is sent. Answers: approve once; approve this action for the rest of the run; deny. You can also answer from /control with dw approve or dw deny. With no answer for about 15 minutes, the guard refuses for now, the agent works on something else and retries later, and the question stays pending.</desc>
+<defs>
+  <marker id="ar7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+  <marker id="ar7o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-ok"/></marker>
+  <marker id="ar7s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-stop"/></marker>
+</defs>
+<rect x="270" y="10" width="220" height="44" rx="10" class="b-ok"/>
+<text x="380" y="37" text-anchor="middle" class="bold">agent: tool call</text>
+<path d="M380 54 V78" class="arrow" marker-end="url(#ar7)"/>
+<rect x="270" y="82" width="220" height="44" rx="10" class="b-warn"/>
+<text x="380" y="109" text-anchor="middle" class="bold">dw guard reads the call</text>
+<path d="M270 104 H160 V150" class="arrow-ok" marker-end="url(#ar7o)"/>
+<rect x="30" y="154" width="260" height="64" rx="10" class="b-ok"/>
+<text x="160" y="178" text-anchor="middle" class="bold">goes through, no question</text>
+<text x="160" y="198" text-anchor="middle" class="small">not risky, or auto-approved</text>
+<path d="M490 104 H600 V150" class="arrow-stop" marker-end="url(#ar7s)"/>
+<rect x="470" y="154" width="260" height="64" rx="10" class="b-stop"/>
+<text x="600" y="178" text-anchor="middle" class="bold">held</text>
+<text x="600" y="198" text-anchor="middle" class="small">run → blocked, dialog + notification</text>
+<path d="M600 218 V246" class="arrow" marker-end="url(#ar7)"/>
+<rect x="20" y="250" width="720" height="130" rx="12" class="lane"/>
+<text x="36" y="274" class="bold">your answer</text>
+<rect x="40" y="286" width="210" height="80" rx="10" class="b-ok"/>
+<text x="145" y="312" text-anchor="middle" class="bold">approve once</text>
+<text x="145" y="332" text-anchor="middle" class="small">in the dialog, or</text>
+<text x="145" y="350" text-anchor="middle" class="small">dw approve &lt;run-id&gt;</text>
+<rect x="275" y="286" width="210" height="80" rx="10" class="b-ok"/>
+<text x="380" y="312" text-anchor="middle" class="bold">for this run</text>
+<text x="380" y="332" text-anchor="middle" class="small">dialog only; the rule that</text>
+<text x="380" y="350" text-anchor="middle" class="small">held it, until the run ends</text>
+<rect x="510" y="286" width="210" height="80" rx="10" class="b-stop"/>
+<text x="615" y="312" text-anchor="middle" class="bold">deny</text>
+<text x="615" y="332" text-anchor="middle" class="small">in the dialog, or</text>
+<text x="615" y="350" text-anchor="middle" class="small">dw deny &lt;run-id&gt;</text>
+<rect x="140" y="400" width="480" height="64" rx="10" class="box" stroke-dasharray="5 4"/>
+<text x="380" y="424" text-anchor="middle" class="bold">no answer for ~15 minutes</text>
+<text x="380" y="444" text-anchor="middle" class="small">refused for now; the agent does other work and retries; the question stays open</text>
+<path d="M380 380 V396" class="arrow" marker-end="url(#ar7)"/>
+</svg>
+</div>
+<figcaption>One approval covers the guarded part of the command in the directory it runs in, not the whole command line. The question shows the action as the guard understood it first, then the agent's own command. That text is written by the agent and can be misleading.</figcaption>
+</figure>
+
+<div class="grid2">
+<div class="card"><h3>Fewer questions over time</h3><p>If you would approve something every time, tell <code>/control</code> "always allow that in this project". It records an exact automatic approval for that action, in that project only.</p></div>
+<div class="card"><h3>Limits</h3><p>At most 1 active run per project and 3 in total. Further runs queue and start on their own. A run that is only waiting for your answer does not count against the total.</p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="l3" class="levelhead">Level 3 · The software factory <span class="tag t-vio">in development</span></h2>
+<p>The next step after Level 2. Tasks come in from the issue tracker instead of being typed by you, run in parallel, and report back to the issue. Each run is still the Level 1 pipeline in a Level 2 session, and approvals and merges stay with you.</p>
+
+
+
+<!-- ============================================================ -->
+<h2 id="appendix">Appendix: guard rules, setup, cheat sheet</h2>
+
+<h3>How dw talks to AGTerm</h3>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-labelledby="f5t f5d">
+<title id="f5t">How dw, Claude Code and AGTerm connect</title>
+<desc id="f5d">dw calls agtermctl to open, ask, notify and close. Claude Code runs inside an AGTerm session. Before every tool call Claude Code runs the PreToolUse hook, dw guard, registered in ~/.claude/settings.json. The guard either lets the action through or holds it and opens a question through agtermctl. AGTerm tells dw about session status changes and session closes through hooks in hooks.conf. State, meaning the registry, run records, result notes and the log, lives in ~/.dodocs-workflow.</desc>
+<defs>
+  <marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+  <marker id="ar5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="head-acc"/></marker>
+</defs>
+<rect x="20" y="30" width="220" height="110" rx="10" class="b-acc"/>
+<text x="130" y="56" text-anchor="middle" class="bold">dw</text>
+<text x="130" y="78" text-anchor="middle" class="small">run · status · approve · deny</text>
+<text x="130" y="96" text-anchor="middle" class="small">resume · cancel · dismiss</text>
+<text x="130" y="114" text-anchor="middle" class="small">hook status / session-closed</text>
+<rect x="20" y="200" width="220" height="100" rx="10" class="box"/>
+<text x="130" y="226" text-anchor="middle" class="bold">~/.dodocs-workflow/</text>
+<text x="130" y="248" text-anchor="middle" class="small">registry.json · runs/*.json</text>
+<text x="130" y="266" text-anchor="middle" class="small">runs/&lt;id&gt;.result.md</text>
+<text x="130" y="284" text-anchor="middle" class="small">dw.log</text>
+<path d="M130 140 V196" class="arrow" marker-end="url(#ar5)"/>
+<rect x="420" y="20" width="320" height="290" rx="12" class="lane"/>
+<text x="436" y="44" class="bold">AGTerm</text>
+<rect x="440" y="60" width="280" height="150" rx="10" class="box"/>
+<text x="580" y="84" text-anchor="middle" class="bold">run session</text>
+<rect x="458" y="96" width="244" height="40" rx="6" class="b-ok"/>
+<text x="580" y="121" text-anchor="middle">Claude Code  (DW_RUN_ID=…)</text>
+<rect x="458" y="150" width="244" height="44" rx="6" class="b-warn"/>
+<text x="580" y="169" text-anchor="middle">PreToolUse → dw guard</text>
+<text x="580" y="186" text-anchor="middle" class="small">~/.claude/settings.json</text>
+<rect x="440" y="230" width="280" height="64" rx="10" class="b-stop"/>
+<text x="580" y="256" text-anchor="middle" class="bold">question dialog + notification</text>
+<text x="580" y="276" text-anchor="middle" class="small">approve once · for this run · deny</text>
+<path d="M240 60 H416" class="arrow-acc" marker-end="url(#ar5a)"/>
+<text x="250" y="34" class="small">agtermctl:</text>
+<text x="250" y="50" class="small">open / ask / notify / close</text>
+<path d="M458 172 C 400 172, 400 262, 436 262" class="arrow-acc" marker-end="url(#ar5a)"/>
+<text x="262" y="226" class="small">guard: ask</text>
+<text x="262" y="242" class="small">(waits up to ~15 min)</text>
+<path d="M436 116 C 340 116, 300 120, 244 120" class="arrow" marker-end="url(#ar5)"/>
+<text x="262" y="150" class="small">hooks.conf: on status,</text>
+<text x="262" y="166" class="small">on session.closed</text>
+</svg>
+</div>
+<figcaption>A run gets its own session in the workspace you assigned to the project (<code>--group</code>). It runs with permissions bypassed, as the pipelines require. Protection comes from the guard, not from Claude Code's permission prompts.</figcaption>
+</figure>
+
+<h3>Three kinds of held actions</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Category</th><th>What it is</th><th>Once</th><th>For the run</th><th><code>dw approve</code></th><th>Auto-approve</th></tr></thead>
+<tbody>
+<tr><td><span class="tag t-warn">ordinary</span></td><td>push to main, deploy, publish, money, data deletion</td><td>✓</td><td>✓ (dialog)</td><td>✓</td><td>✓</td></tr>
+<tr><td><span class="tag t-acc">unreadable</span></td><td>the guard can't read the command, for example <code>git push origin "$B"</code></td><td>✓</td><td>✓, but this turns off strict reading for the rest of the run</td><td>✓</td><td>specific only</td></tr>
+<tr><td><span class="tag t-stop">control</span></td><td>changes to the control point: state-changing <code>dw</code>, writes to <code>~/.dodocs-workflow</code>, <code>~/.claude/settings.json</code>, <code>hooks.conf</code></td><td>✓ dialog only</td><td>✗</td><td>✗</td><td>✗</td></tr>
+</tbody></table></div>
+
+<div class="note stop"><b>The guard is not a sandbox.</b> It reads a cooperative agent's commands. A script the agent writes and runs (<code>bash deploy.sh</code>, <code>npm run deploy</code>) is not inspected. So protect <code>main</code> on the remote, keep deploy and payment credentials out of the runs' environment, and put prod deploys behind a manual approval. Full list: <a href="explanation-control-point.md#what-the-guard-does-not-protect-against">explanation-control-point.md</a>.</div>
+
+<h3>First-time setup</h3>
+<ol>
+<li><code>bash install.sh</code></li>
+<li><code>dw setup</code>: installs the guard hook and the AGTerm hooks. Check with <code>dw doctor</code>.</li>
+<li><code>dw project add --name … --path … --group &lt;AGTerm workspace&gt;</code> for each project.</li>
+<li>Open Claude Code once in each project and accept the trust dialog.</li>
+<li>Open <code>/control</code> outside your projects.</li>
+</ol>
+
+<h3>Cheat sheet</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>dw run [--keep-open] &lt;project&gt; "&lt;command&gt;"</code></td><td>start a run, or queue it</td></tr>
+<tr><td><code>dw status [project]</code></td><td>needs you / running / finished</td></tr>
+<tr><td><code>dw tail &lt;run-id&gt;</code></td><td>the last lines of a run's terminal</td></tr>
+<tr><td><code>dw approve</code> / <code>dw deny &lt;run-id&gt;</code></td><td>answer the pending action (not the control category)</td></tr>
+<tr><td><code>dw resume</code> / <code>dw cancel</code> / <code>dw dismiss &lt;run-id&gt;</code></td><td>continue an interrupted run / stop one / close a finished one</td></tr>
+<tr><td><code>dw project auto-approve …</code></td><td>automatic approvals per project</td></tr>
+<tr><td><code>dw doctor</code>, <code>dw setup [--remove]</code></td><td>check or install the guard and hooks</td></tr>
+</tbody></table></div>
+
+<footer>
+The source of truth is <code>claude/commands/*.md</code> and <code>control/dwlib/</code>. Where this page disagrees with them, the page is wrong. As of v2.2.0, November 2026; See also: <a href="workflow-map.html">map of every command</a>, <a href="scrum-team-pipeline.html">the pipeline in detail</a>, <a href="explanation-control-point.md">the control point</a>.
+</footer>
+</main>
+</body>
+</html>

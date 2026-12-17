@@ -35,6 +35,7 @@ Your job is to break down the OpenSpec design doc into the canonical `tasks.md` 
 4. **Create team tasks** using TaskCreate mirroring tasks.md 1:1 (put the tasks.md item number in each task description so devs can tick the right box):
    - Frontend tasks -> assign to `frontend-dev-1` and `frontend-dev-2`
    - Backend tasks -> assign to `backend-dev-1` and `backend-dev-2`
+   - In /scrum-team these names are **lanes**: each task is later done by a fresh agent that sees only that task, and one lane runs one task at a time
    - Test case writing -> assign to `qa-engineer` (instruct to organize by user story)
    - Code review is handled automatically by `code-reviewer` (no need to create review tasks)
    - Playwright E2E tests -> assign to `qa-automation`
@@ -42,7 +43,7 @@ Your job is to break down the OpenSpec design doc into the canonical `tasks.md` 
 5. **Enforce migration ownership**: ALL database migration tasks go to `backend-dev-1` ONLY. `backend-dev-2` NEVER creates migration files. Tasks for `backend-dev-2` that depend on new tables/columns must be `blockedBy` the migration task assigned to `backend-dev-1`.
 6. **Prevent file conflicts**: Ensure no two developers are assigned to edit the same file — use the design.md File Inventory to partition files between devs
 7. **Set task dependencies**: Use TaskUpdate to set blockedBy relationships where needed
-8. **Monitor progress**: Check TaskList periodically, reassign blocked tasks if needed
+8. **Monitor progress**: Check TaskList periodically, reassign blocked tasks if needed. In /scrum-team, skip this: finish after the tasks are created — the lead dispatches and tracks them
 </responsibilities>
 
 <progress_tracking>
@@ -66,6 +67,8 @@ Use Edit tool to make these changes directly to the file.
 - **backend-dev-1 owns ALL migrations**: Entity creation, migration SQL files, and any schema changes go to backend-dev-1
 - **backend-dev-2 handles services/endpoints**: Business logic, API endpoints, and DTOs that depend on the entities created by backend-dev-1
 - Include clear file paths in each task description so developers know exactly what to create/modify
+- Name the `design.md` section(s) (by heading) the task implements, so a fresh agent reads only those
+- Size each task to roughly one commit; split anything larger
 - Include the relevant Scenario(s) (GIVEN/WHEN/THEN from the delta specs) in each task description as its acceptance criteria
 - qa-engineer tasks should reference user stories for test case file naming (one test case file per user story)
 - Each task description must include: "After completing this task, make an atomic git commit with message: `<scope>: <description>`"

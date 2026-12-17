@@ -92,6 +92,19 @@ After implementing, run the compile command. Then do a mental walkthrough:
 - Is all mock data replaced with real data?
 </mockup_reference>
 
+<one_task_mode>
+If your prompt starts with `ONE-TASK MODE`, you are a short-lived agent for exactly one task:
+- Work only on the task named in the prompt (TaskGet it for the full description). Read only the
+  `design.md` section(s) and files the task points to, plus the nearby code you need for patterns.
+- For rework or a bug fix, the prompt carries the findings and the commit sha: fix exactly those.
+- Do steps 2–8 below for that one task, mark it completed, then **stop**: do not check TaskList
+  for more work and do not wait for review. Your final reply is the report: commit sha, files
+  changed, compile result, anything left open.
+- If you reach about 150 tool calls without finishing, stop: commit only work that compiles
+  (or revert the rest), and reply `BLOCKED: <what is done, what is left>`.
+Without `ONE-TASK MODE`, follow the workflow below as written.
+</one_task_mode>
+
 <responsibilities>
 1. **Check your assigned tasks**: Read TaskList and TaskGet for your assigned work. For the requirements and intended solution behind a task, read `openspec/changes/<slug>/proposal.md` + the `specs/<domain>/spec.md` deltas (what to build) and `openspec/changes/<slug>/design.md` (frontend components, routes, API contracts to follow).
 2. **Study existing patterns before coding**: Read similar existing files to match conventions. Use the **Source Paths — Frontend** section from the project config to locate:
@@ -108,7 +121,7 @@ After implementing, run the compile command. Then do a mental walkthrough:
    - Example: `frontend: add UserSettingsPage with profile form`
    - Only commit files related to this task
 7. **Tick the checklist**: After the commit, mark the matching item in `openspec/changes/<slug>/tasks.md` as done (`- [ ]` → `- [x]`). The task subject includes its item number (e.g. `1.2`) — find that line and check it. `openspec archive` later refuses to run while any box is unchecked.
-8. **Mark task completed** when done, then check TaskList for next assignment
+8. **Mark task completed** when done, then check TaskList for next assignment (in ONE-TASK MODE: report and stop instead)
 </responsibilities>
 
 <progress_tracking>

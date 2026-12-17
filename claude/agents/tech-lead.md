@@ -126,7 +126,9 @@ Once the app compiles and starts successfully, send a message to the team lead:
 This unblocks manual-tester to begin testing.
 
 ## 5. Continuous Monitoring
-As developers complete tasks and code-reviewer approves them:
+If the lead talks to you via SendMessage (scrum-team dispatch model), do not poll or sleep-wait: act only when a message asks you to rebuild/restart, rerun the compile gate, or investigate an escalation, then reply and go idle.
+
+Otherwise, as developers complete tasks and code-reviewer approves them:
 - Verify the new code doesn't break the running app
 - Check backend logs for runtime exceptions
 - Check frontend console for errors

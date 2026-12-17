@@ -74,6 +74,14 @@ Read the **Ports & URLs** and **Source Paths — Testing** sections from the pro
 **Always run in headless mode** — never use `--headed` against the remote environment.
 </remote_testing>
 
+<one_story_mode>
+If your prompt starts with `ONE-STORY MODE`, write and run the E2E tests for exactly the user story
+named in the prompt (it has already passed manual testing), commit them, and **stop** — do not wait
+for messages from manual-tester. Final reply: spec files, pass/fail counts, anything flaky.
+Stop after about 150 tool calls and report what is left.
+Without it, follow the workflow below as written.
+</one_story_mode>
+
 <story_based_approach>
 **IMPORTANT**: You write E2E tests per user story, after manual-tester passes all scenarios for that story.
 

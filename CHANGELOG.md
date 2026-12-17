@@ -2,6 +2,21 @@
 
 All notable changes to dodocs-workflow will be documented in this file.
 
+## [Unreleased]
+
+perf(scrum-team): one agent per task
+
+- Phase 4 onward, developers, code-reviewers, manual-testers and qa-automation are short-lived:
+  the lead starts a fresh agent for one task, one review or one user story, and it exits when done.
+  Measured runs spent most tokens re-reading 250–500k contexts of long-lived agents that worked
+  through whole waves and polled TaskList.
+- Developer names (`frontend-dev-1`, `backend-dev-1`, ...) are now lanes: at most one agent per
+  lane at a time, so file partitioning and migration ownership work as before.
+- Agents stop after about 150 tool calls and report `BLOCKED` instead of growing one context.
+- The lead prints the progress report only on story state changes and new bugs.
+- tech-lead stays long-lived but acts only on messages. Agent definitions gain `ONE-TASK MODE` /
+  `ONE-STORY MODE`; without it they behave as before, so other commands are unchanged.
+
 ## [v2.2.0] - 2026-11-12
 
 feat(control): guard usability

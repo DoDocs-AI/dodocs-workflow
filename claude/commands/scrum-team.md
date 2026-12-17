@@ -91,10 +91,10 @@ Spawn these teammates using their agent definitions from `~/.claude/agents/`. **
 | architect | `architect` | `plan` when AUTO_MODE=false (SIZE=large), `bypassPermissions` when AUTO_MODE=true or SIZE=medium | Require plan approval only in manual large mode |
 | scrum-master | `scrum-master` | `bypassPermissions` | |
 | code-reviewer | `code-reviewer` | `bypassPermissions` | |
-| frontend-dev-1 | `frontend-dev` | `bypassPermissions` | |
-| frontend-dev-2 | `frontend-dev` | `bypassPermissions` | Coordinates with frontend-dev-1 to avoid file conflicts |
-| backend-dev-1 | `backend-dev` | `bypassPermissions` | Owns all database migrations |
-| backend-dev-2 | `backend-dev` | `bypassPermissions` | Coordinates with backend-dev-1, never creates migrations |
+| frontend-dev-1 | `frontend-dev` | `bypassPermissions` | Lane, not a long-lived agent: one fresh agent per task (see Dispatch Model) |
+| frontend-dev-2 | `frontend-dev` | `bypassPermissions` | Lane; its file set never overlaps frontend-dev-1's |
+| backend-dev-1 | `backend-dev` | `bypassPermissions` | Lane; owns all database migrations |
+| backend-dev-2 | `backend-dev` | `bypassPermissions` | Lane; never creates migrations |
 | tech-lead | `tech-lead` | `bypassPermissions` | |
 | mockup-designer | `mockup-designer` | `bypassPermissions` | Skipped if SIZE=small or daytime-prep mockups already exist |
 | mockup-validator | `mockup-validator` | `bypassPermissions` | Skipped if SIZE=small or daytime-prep mockups already exist |
@@ -103,6 +103,55 @@ Spawn these teammates using their agent definitions from `~/.claude/agents/`. **
 | manual-tester | `manual-tester` | `bypassPermissions` | |
 
 Models are defined in each agent's `.md` file (opus for architect and security-auditor, sonnet for all other roles).
+
+## Dispatch Model — one agent per task (Phase 4 onward)
+
+Cost comes from context, not from the number of agents: every turn re-reads the agent's whole
+context, and a long-lived developer or tester that works through a wave of tasks ends up
+re-reading hundreds of thousands of tokens per turn. So from Phase 4 on, build and test agents
+are **short-lived**: the lead starts a fresh agent for one unit of work, the agent does it,
+reports, and exits. Nobody polls TaskList or sleeps waiting for work.
+
+| Unit of work | Agent | Started when |
+|---|---|---|
+| One developer task (or one bug/rework task) | `frontend-dev` / `backend-dev` in the task's lane | The task is unblocked and its lane is free |
+| Review of one completed task | `code-reviewer` | A developer agent reports the task done |
+| Manual test of one user story (or a retest of its failed cases) | `manual-tester` | All the story's tasks are approved, its test cases exist, and the app is ready |
+| E2E tests for one user story | `qa-automation` | The story passed manual testing |
+| Test cases for all stories | `qa-engineer` | Start of Phase 4 (already a one-shot job) |
+
+**Lanes.** The scrum-master assigns every developer task to a lane (`frontend-dev-1`,
+`frontend-dev-2`, `backend-dev-1`, `backend-dev-2`, per SIZE). The lanes partition the files, so:
+- at most **one running agent per lane** — two lanes never touch the same file, and the tasks of
+  one lane run in order;
+- migrations stay in lane `backend-dev-1`, as before;
+- rework or a bug fix goes to a fresh agent **in the same lane** as the original task.
+
+**The brief.** Start each agent with `run_in_background: true` and a short prompt; the agent
+reads the rest itself. Do not read design files into your own context to build briefs.
+- Developer: `ONE-TASK MODE. Task <id> — <subject>. Lane <lane>. tasks.md item <N.N>.` plus the
+  task description from TaskGet (files, design.md section, acceptance) and, for rework, the
+  reviewer's or tester's findings and the commit sha to fix.
+- Reviewer: `ONE-TASK MODE. Review task <id> — <subject>, commit(s) <sha..sha>, lane <lane>.`
+- Manual tester: `ONE-STORY MODE. Test <USxx> — <story>. App: <url>.` and, for a retest, the
+  test case ids to rerun and the bug ids fixed.
+- qa-automation: `ONE-STORY MODE. Write E2E tests for <USxx> — <story>.`
+
+**Bounded runs.** Every one-task/one-story agent stops after about 150 tool calls even if not
+finished, leaves no broken or uncommitted half-work, and reports `BLOCKED` with what is left.
+The lead then starts a fresh agent for the remainder (or escalates to tech-lead), instead of
+letting one context keep growing.
+
+**What the lead does on each completion notification** — nothing more:
+1. Read the agent's short report (do not open its transcript).
+2. Update task state (TaskUpdate) and start whatever became ready (next task in that lane,
+   review, story test, E2E).
+3. Print the progress report only when a story changes state (all tasks approved, tested,
+   automated) or a bug is filed — not after every message.
+
+**tech-lead stays long-lived**: it owns the running app. Start it once in Phase 4; afterwards
+talk to it with SendMessage (rebuild/restart, compile gate, root-cause escalation). It does not
+poll either — it acts only on messages.
 
 ## Phase Timeout Detection
 
@@ -264,7 +313,10 @@ Spawn scrum-master with `mode: "bypassPermissions"`:
   - **Migration ownership**: Only `backend-dev-1` creates database migrations. `backend-dev-2` tasks that need migrations are blocked by `backend-dev-1`'s migration tasks
   - **No file conflicts**: No two developers edit the same file
   - **Task dependencies**: Set `blockedBy` relationships where needed
-  - Assigns tasks to all devs and QA
+  - Assigns every developer task to a lane (`frontend-dev-1`, `backend-dev-1`, ... per SIZE) as its owner
+  - **Self-contained task descriptions**: each task is done by a fresh agent that sees only the
+    task, so its description lists the files to create/change, the `design.md` section(s) to
+    follow (by heading), and the acceptance criteria. Keep each task to roughly one commit.
 
 **VALIDATE Phase 3 task breakdown** before proceeding to Phase 4:
 - Call TaskList and count tasks assigned to developers (frontend-dev-*, backend-dev-*).
@@ -272,17 +324,16 @@ Spawn scrum-master with `mode: "bypassPermissions"`:
 - Read `openspec/changes/<slug>/tasks.md` — must exist and mirror the created tasks.
 - If fewer than 2 developer tasks exist OR tasks are missing user story prefixes OR tasks.md is missing: re-spawn `scrum-master` with `bypassPermissions` and append: "Task breakdown is incomplete. Re-read openspec/changes/<slug>/design.md, write tasks.md, and create ALL developer tasks. Every task subject must start with a user story prefix like [US01]. Ensure file conflict and migration ownership rules are applied." Wait for completion, re-validate.
 
-### Phase 4: Build + Test (ALL PARALLEL)
-Spawn agents simultaneously according to the SIZE configuration (see Team Size Configuration table), every one with `mode: "bypassPermissions"`:
-- **frontend-dev-1** (all sizes) + **frontend-dev-2** (medium/large only): work on assigned tasks, make atomic git commit per completed task and tick the matching checkbox in `openspec/changes/<slug>/tasks.md`
-- **backend-dev-1** (medium/large only) + **backend-dev-2** (large only): work on assigned tasks, make atomic git commit per completed task and tick the matching checkbox in `openspec/changes/<slug>/tasks.md`
-- **qa-engineer**: writes test case `.md` files organized by user story
-- **code-reviewer**: watches for completed developer tasks, reviews each one
-- **tech-lead**: runs compile gate (compile backend + frontend + lint), starts the app, monitors for build/runtime issues
-- **manual-tester**: waits for "app ready" signal, then begins testing each user story as soon as all tasks for THAT story are code-reviewed AND qa-engineer's test cases for that story are ready — does NOT wait for all stories to complete
-- **qa-automation** (medium/large only): writes E2E tests per user story — after manual-tester passes all scenarios for a user story, qa-automation writes the Playwright tests for that story
+### Phase 4: Build + Test (ALL PARALLEL, one agent per task)
+Follow the **Dispatch Model** above. Every agent uses `mode: "bypassPermissions"` and `run_in_background: true`. At the start of Phase 4:
+- **Developers**: for each lane in the SIZE configuration (frontend-dev-1 always; frontend-dev-2 and backend-dev-1 medium/large; backend-dev-2 large), start a fresh `frontend-dev` / `backend-dev` agent on the lane's first unblocked task. Each agent implements that one task, makes one atomic commit, ticks the matching checkbox in `openspec/changes/<slug>/tasks.md`, marks the task completed, reports, and exits. When it reports, start a `code-reviewer` for that task and the next unblocked task in the same lane.
+- **qa-engineer**: writes test case `.md` files organized by user story (one agent, runs to completion)
+- **tech-lead** (long-lived, the only one): runs the compile gate (compile backend + frontend + lint), starts the app, and reports "app ready". Afterwards it acts only on SendMessage from the lead.
+- **code-reviewer**: one per completed task. Approve → the task is review-complete. Changes requested → start a fresh developer in the same lane with the findings and the commit sha.
+- **manual-tester**: one per user story, started once ALL the story's tasks are approved, its test cases exist, and the app is ready (ask tech-lead to rebuild/restart first if code changed since the last start). Does not wait for other stories.
+- **qa-automation** (medium/large only): one per user story, started after the story passes manual testing.
 
-**Periodic progress report** — print after every agent message received during Phase 4:
+**Progress report** — print when a story changes state or a bug is filed (not after every message):
 
 Call TaskList and output a compact status block in this exact format:
 ```
@@ -300,23 +351,23 @@ Rules for the report:
 - **COMPILE**: `✅ app ready` after tech-lead signals compile gate passed; `🔨 running now` while active; `⏳ waiting` before started.
 - **TESTING**: `✅ all stories pass` when manual-tester is done; show current story being tested otherwise.
 - Omit rows that don't apply to the current SIZE (e.g., no BACKEND row for small).
-- Print the report **after each agent idle notification** — do not wait for all agents to finish.
+- Print it on story state changes and new bugs only — each print costs a TaskList call in the lead's (large) context.
 
 ### Phase 4 Flow:
 ```
-Developers complete tasks -> atomic commits (per story)
+Fresh dev agent per task -> one atomic commit -> exits
        |
        v
-Code-reviewer reviews each task individually
+Fresh code-reviewer per task (changes requested -> fresh dev agent, same lane)
        |
        v  (per story — no waiting for other stories)
 ALL tasks for US01 reviewed + US01 test cases ready
        |
        v
-Manual-tester tests US01 immediately
+Fresh manual-tester tests US01 immediately
        |
-       +-- pass -> qa-automation writes E2E for US01
-       +-- fail -> bug task -> developer fixes -> code-reviewer reviews -> manual-tester retests
+       +-- pass -> fresh qa-automation writes E2E for US01
+       +-- fail -> bug task -> fresh dev fixes -> fresh reviewer -> fresh tester retests failed cases
             (if same test case fails 2+ times -> escalate to tech-lead)
 
 Meanwhile: US02 development continues in parallel -> reviewed -> manual-tester tests US02 -> ...
@@ -324,10 +375,11 @@ Meanwhile: US02 development continues in parallel -> reviewed -> manual-tester t
 
 ### Phase 5: Integration Verification
 After all tasks are complete, reviewed, and tested:
+Each item below is a fresh one-shot agent (except tech-lead, messaged as before); run them in parallel:
 - **tech-lead**: full app restart, regression check
 - **qa-automation**: runs the full E2E test suite
-- **manual-tester**: final smoke test of the complete feature flow end-to-end
-- **code-reviewer**: reviews the full feature diff (all changes from feature branch)
+- **manual-tester** (`FINAL SMOKE MODE`): final smoke test of the complete feature flow end-to-end
+- **code-reviewer** (`FEATURE REVIEW MODE`): reviews the full feature diff (all changes from feature branch)
 - **quality-metrics-collector**: Spawn `quality-metrics-collector` with `mode: "bypassPermissions"` to collect quantitative quality metrics and produce QUALITY-METRICS.md
 - **security-auditor** (conditional): If the feature diff touches any of these file patterns, spawn `security-auditor` with `mode: "bypassPermissions"` for a focused security review:
   - Auth files: `**/auth/**`, `**/login*`, `**/session*`, `**/token*`, `**/jwt*`, `**/oauth*`
@@ -357,11 +409,11 @@ After all tasks are complete, reviewed, and tested:
 
 ## Parallel Execution Rules
 
-- From Phase 4 onward, tech-lead, code-reviewer, manual-tester, qa-automation, and all developers MUST run in parallel
+- From Phase 4 onward, work runs in parallel across lanes and stories, with one short-lived agent per task / review / story (see Dispatch Model); only tech-lead is long-lived
 - **Story-level testing**: manual-tester begins testing each user story as soon as ALL dev tasks for that story are code-reviewed AND qa-engineer's test cases for that story are ready. Does NOT wait for other stories — testing and development run in parallel across stories.
 - **Story-level E2E**: qa-automation writes E2E tests per user story — after manual-tester passes all scenarios for a story, qa-automation writes the E2E tests for that story
-- When manual-tester or tech-lead files a bug, the assigned developer picks it up and fixes it immediately — no waiting
-- After a developer fixes a bug, code-reviewer reviews the fix, then manual-tester retests that story
+- When manual-tester or tech-lead files a bug, the lead starts a fresh developer in the matching lane as soon as that lane is free
+- After the fix, a fresh code-reviewer reviews it, then a fresh manual-tester retests only the failed cases of that story
 - **Bug fix cycle detection**: if manual-tester retests the same test case 2+ times and it still fails, escalate to tech-lead for root cause analysis instead of creating another fix task
 - This review-test-fix-retest loop continues until all test cases pass
 
@@ -372,7 +424,7 @@ Before manual-tester begins testing, tech-lead MUST confirm:
 2. Frontend compiles without errors
 3. No lint errors
 4. App starts and is accessible
-Only then does tech-lead signal "app ready" for testing to begin.
+Only then does tech-lead signal "app ready" to the lead, who starts story testing.
 
 ## Git Strategy
 
@@ -498,21 +550,21 @@ If `$ARGUMENTS` starts with `--retest`, enter retest mode instead of the full wo
 3. **Read existing context**:
    - Test cases from the **Test Cases** path in the project config relevant to the feature
    - Feature docs from the **Feature Docs** path in the project config for `<feature-name>/`
-4. **Spawn ALL these agents in parallel** (all with `mode: "bypassPermissions"`):
+4. **Start the environment**: spawn **tech-lead** (`bypassPermissions`, long-lived) to start the full environment, run the compile gate and report "app ready".
 
-| Name | Agent Type | Mode | Retest Role |
-|------|-----------|------|-------------|
-| tech-lead | `tech-lead` | `bypassPermissions` | Starts full environment, compile gate, verifies app runs |
-| code-reviewer | `code-reviewer` | `bypassPermissions` | Reviews any fixes made during retest |
-| manual-tester | `manual-tester` | `bypassPermissions` | Tests ALL scenarios from existing test cases |
-| frontend-dev-1 | `frontend-dev` | `bypassPermissions` | Ready to pick up and fix UI bugs immediately |
-| backend-dev-1 | `backend-dev` | `bypassPermissions` | Ready to pick up and fix API/DB bugs immediately |
+5. **Then dispatch one-shot agents** (Dispatch Model, all `bypassPermissions`, `run_in_background: true`):
+
+| Agent Type | Retest Role |
+|-----------|-------------|
+| `manual-tester` | One per user story (`ONE-STORY MODE`), testing every scenario of that story from the existing test cases |
+| `frontend-dev` / `backend-dev` | One per bug (`ONE-TASK MODE`), lanes `frontend-dev-1` / `backend-dev-1` — no developer stands by idle |
+| `code-reviewer` | One per fix (`ONE-TASK MODE`) |
 
 ### Retest Phases
 
-- **Phase R1**: All 5 agents spawn in parallel. Tech-lead starts the app and runs compile gate
-- **Phase R2**: manual-tester tests ALL scenarios from existing test cases. Developers stand by for bug tasks
-- **Phase R3** (continuous loop): manual-tester files bugs -> developers fix -> code-reviewer reviews fix -> manual-tester retests -> repeat until all test cases pass
-- **Done**: when manual-tester confirms all test cases pass with no remaining bugs
+- **Phase R1**: tech-lead starts the app and runs the compile gate
+- **Phase R2**: one manual-tester per story tests all its scenarios and files bugs
+- **Phase R3** (loop): per bug, fresh dev fixes -> fresh code-reviewer reviews -> fresh manual-tester retests that story's failed cases -> repeat until all pass (same test case failing 2+ times -> escalate to tech-lead)
+- **Done**: when every story's manual-tester reports all test cases pass with no remaining bugs
 
 The feature to implement/retest: $ARGUMENTS

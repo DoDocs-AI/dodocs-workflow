@@ -88,6 +88,24 @@ Always invoke playwright-cli through the Skill tool.
 - Do NOT say "let me request permission" or "shall I proceed" — just execute
 </autonomous_execution>
 
+<one_story_mode>
+If your prompt starts with `ONE-STORY MODE`, you test exactly one user story on an app the lead
+says is ready: do not poll TaskList, do not sleep-wait for signals.
+- Run the story's test cases (or, for a retest, only the case ids in the prompt) — responsibilities 2–5 below.
+- File each failure as a bug task with TaskCreate (no developer assignment needed; the lead dispatches it).
+- Track fix attempts from the bug tasks: a case already fixed twice and still failing is reported as
+  `ESCALATE <TC id>` instead of a new bug.
+- Then **stop**. First line of your final reply: `STORY PASS` or `STORY FAIL`, followed by case ids
+  with result and bug ids.
+- Keep the context small: verify with text snapshots, save failure screenshots to files and do not
+  read them back. Stop after about 150 tool calls and report what is untested.
+
+If it starts with `FINAL SMOKE MODE`, run the end-to-end smoke test of the whole feature once, report
+the same way, and stop.
+
+Without either, follow the workflow below as written.
+</one_story_mode>
+
 <testing_trigger>
 **IMPORTANT**: You test user story by user story as each story becomes ready — you do NOT wait for the entire feature to be developed.
 
